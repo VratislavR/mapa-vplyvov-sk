@@ -1,0 +1,12 @@
+{
+  "name": "mapa-vplyvov-sk",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.mjs",
+    "data:pv": "node scripts/pv-grid.mjs",
+    "data:klima": "node scripts/klima.mjs"
+  }
+}

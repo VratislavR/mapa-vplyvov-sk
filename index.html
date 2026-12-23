@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa vonkajších vplyvov – Slovensko</title>
+<meta name="description" content="Orientačná interaktívna mapa Slovenska: teplota, vietor, blesky, radón, povodne, podzemná voda, sucho, geológia a výroba solárnej elektrárne.">
+<meta property="og:title" content="Mapa vonkajších vplyvov – Slovensko">
+<meta property="og:description" content="Určenie vonkajších vplyvov podľa polohy, lehota revízie a protokol v PDF.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside id="panel">
+  <header>
+    <h1>Mapa vonkajších vplyvov</h1>
+    <p>Slovensko, orientačné údaje na prípravu protokolu podľa STN 33 2000-5-51. Nenahrádza protokol ani obhliadku.</p>
+  </header>
+
+  <section aria-labelledby="h-vrstva">
+    <h2 id="h-vrstva">Vrstva</h2>
+    <label class="sr" for="vrstva">Zobrazená vrstva</label>
+    <select id="vrstva"></select>
+    <p id="popis"></p>
+    <div id="legenda"></div>
+    <p id="stav" role="status"></p>
+    <label class="riadok">Krytie <input id="krytie" type="range" min="0.1" max="1" step="0.05" value="0.7"></label>
+    <p id="odkazy"></p>
+    <details id="tabulka" hidden><summary>Hodnoty podľa okresov</summary><div></div></details>
+  </section>
+
+  <section aria-labelledby="h-miesto">
+    <h2 id="h-miesto">Miesto</h2>
+    <button type="button" id="gps">Použiť moju polohu</button>
+    <p id="gps-stav" class="pozn" role="status"></p>
+    <label for="okres">Okres</label>
+    <select id="okres"><option value="">Kliknite do mapy alebo vyberte</option></select>
+    <div id="miesto"></div>
+    <button type="button" id="otvor-protokol" class="hlavne">Vytvoriť protokol (PDF)</button>
+  </section>
+
+  <section aria-labelledby="h-fv">
+    <h2 id="h-fv">Solárna elektráreň</h2>
+    <form id="fv">
+      <label>Výkon (kWp) <input name="kwp" type="number" min="0.1" max="100000" step="0.1" value="5" required></label>
+      <label>Sklon (°) <input name="sklon" type="number" min="0" max="90" step="1" value="35" required></label>
+      <label>Orientácia
+        <select name="azimut">
+          <option value="0">juh</option><option value="-45">juhovýchod</option><option value="45">juhozápad</option>
+          <option value="-90">východ</option><option value="90">západ</option><option value="-135">severovýchod</option>
+          <option value="135">severozápad</option><option value="180">sever</option>
+        </select></label>
+      <label>Straty (%) <input name="straty" type="number" min="0" max="60" step="1" value="14" required></label>
+    </form>
+    <div id="fv-vysledok" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <details><summary>Ako čítať kód vonkajšieho vplyvu</summary>
+      <dl>
+        <dt>1. písmeno: kategória</dt><dd>A prostredie, B využitie, C konštrukcia budovy</dd>
+        <dt>2. písmeno: druh vplyvu</dt><dd>A teplota, B teplota a vlhkosť, C nadmorská výška, D voda, E cudzie telesá … S vietor</dd>
+        <dt>Číslo: trieda</dt><dd>Spravidla vyššie číslo znamená horšie podmienky. Pri teplote (AA) ide o rozsahy, nie o stupnicu.</dd>
+      </dl>
+      <p>Príklad: AA1 = prostredie, teplota, trieda 1.</p>
+    </details>
+  </section>
+</aside>
+<main id="mapa" aria-label="Mapa Slovenska"></main>
+<dialog id="protokol" aria-labelledby="protokol-nadpis">
+  <header><h2 id="protokol-nadpis" tabindex="-1"></h2><button type="button" class="zavri" aria-label="Zavrieť">✕</button></header>
+  <progress aria-label="Postup"></progress>
+  <div class="telo"></div>
+  <footer></footer>
+</dialog>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

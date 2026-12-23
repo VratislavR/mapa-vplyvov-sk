@@ -1,0 +1,50 @@
+:root{color-scheme:light;--text:#1b1b1a;--tlm:#5c5b57;--ciara:#dddcd6;--plocha:#fcfcfb;--akcent:#1c5cab}
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-columns:360px minmax(0,1fr);height:100dvh;font:15px/1.45 system-ui,sans-serif;color:var(--text);background:var(--plocha)}
+#panel{overflow-y:auto;border-right:1px solid var(--ciara)}
+#panel header,#panel section{padding:14px 16px;border-bottom:1px solid var(--ciara)}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 8px}
+p{margin:8px 0}header p,#popis,#odkazy,.pozn{color:var(--tlm);font-size:13px}
+a{color:var(--akcent)}
+select,input[type=number]{width:100%;min-height:40px;padding:6px 8px;font:inherit;color:inherit;border:1px solid #a9a8a2;border-radius:6px;background:#fff}
+:focus-visible{outline:2px solid var(--akcent);outline-offset:2px}
+input:invalid{border-color:#b3261e}
+.riadok{display:flex;align-items:center;gap:10px}.riadok input{flex:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stav:empty{display:none}#stav{padding:8px 10px;background:#fff4d6;border-radius:6px;font-size:13px}
+#fv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.leg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.leg i{display:block;height:12px;margin-bottom:3px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:5px 6px 5px 0;border-bottom:1px solid var(--ciara)}
+td.c{text-align:right;white-space:nowrap;padding-right:0}
+.suma{font-size:26px;font-weight:600;margin:12px 0 0}
+#fv-vysledok svg{width:100%;height:auto;display:block;margin-top:10px}
+#fv-vysledok svg text{font-size:11px;fill:var(--tlm);text-anchor:middle}
+#fv-vysledok rect.stlpec:hover{fill:#0d366b}
+summary{cursor:pointer;min-height:32px;align-content:center}
+dt{font-weight:600}dd{margin:0 0 6px}
+.leaflet-container{font:inherit}
+@media(max-width:760px){body{display:flex;flex-direction:column;height:auto}#mapa{order:-1;height:55dvh;position:sticky;top:0;z-index:1}#panel{overflow:visible;border:0;background:var(--plocha);position:relative;z-index:2}}
+button{min-height:44px;padding:8px 14px;font:inherit;color:var(--text);background:#fff;border:1px solid #a9a8a2;border-radius:6px;cursor:pointer}
+button:hover{background:#f0efeb}button:disabled{opacity:.55;cursor:default}
+button.hlavne{background:var(--akcent);border-color:var(--akcent);color:#fff;font-weight:600}button.hlavne:hover{background:#0d366b}
+button.odkaz{border:0;background:none;color:var(--akcent);text-decoration:underline;padding:4px 0;text-align:left}
+#gps,#otvor-protokol{width:100%}#otvor-protokol{margin-top:8px}
+#gps-stav:empty,dialog .pozn:empty{display:none}
+dialog{width:min(620px,100vw);height:min(820px,100dvh);max-width:none;max-height:none;padding:0;border:0;border-radius:10px;color:var(--text);background:var(--plocha)}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog header,dialog footer{display:flex;align-items:center;gap:10px;padding:10px 16px}
+dialog header h2{flex:1;margin:0;font-size:18px;outline:none}dialog .zavri{border:0;background:none;min-width:44px;padding:0}
+dialog progress{width:100%;height:4px;border:0;appearance:none;background:var(--ciara)}
+dialog progress::-webkit-progress-bar{background:var(--ciara)}dialog progress::-webkit-progress-value{background:var(--akcent)}dialog progress::-moz-progress-bar{background:var(--akcent)}
+dialog .telo{flex:1;overflow-y:auto;padding:4px 16px 16px}dialog h3{font-size:15px;margin:18px 0 4px}
+dialog footer{border-top:1px solid var(--ciara);padding-bottom:max(10px,env(safe-area-inset-bottom))}dialog footer button{flex:1}
+dialog .telo>label:not(.volba){display:block;margin:12px 0}
+input[type=text],input[type=date],textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px;font:inherit;font-size:16px;color:inherit;border:1px solid #a9a8a2;border-radius:6px;background:#fff}
+input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--akcent)}
+.triedy label,.volba{display:flex;gap:12px;min-height:44px;padding:9px 4px;border-bottom:1px solid var(--ciara);cursor:pointer}
+.triedy label:has(:checked){background:#e6effa}.triedy small{display:block;color:var(--tlm)}
+.sady{display:grid;gap:8px}.sady button{text-align:left}
+.navrh{padding:10px 12px;background:#fff4d6;border-radius:6px;margin:8px 0}.navrh button{display:block;margin-top:8px}
+@media(max-width:760px){dialog{width:100vw;height:100dvh;border-radius:0}}
