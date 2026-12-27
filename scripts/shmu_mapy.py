@@ -15,7 +15,6 @@ from pyproj import Transformer
 MAPY = {
     "burkoveDni": ("3_burky.jpg", 838, [1047, 1100, 1153, 1206, 1260], [20, 25, 30, 35, 40]),
     "vietorPriemer": ("8_rychlost_vetra.jpg", 845, [1046, 1099, 1152, 1205, 1259, 1312, 1365], [1, 2, 3, 4, 5, 6, 7]),
-    "tPriemer": ("1_teplota_vzduchu.jpg", 888, [763, 816, 869, 923, 976, 1029, 1082, 1136, 1189, 1242, 1295, 1348, 1402, 1455], list(range(-2, 12))),
 }
 # Mestá na mape SHMÚ (pixel) a ich zemepisná poloha na kontrolu umiestnenia.
 MESTA = {"Žilina": (574, 315, 18.740, 49.223), "Trenčín": (384, 426, 18.044, 48.894), "Trnava": (248, 621, 17.588, 48.377),

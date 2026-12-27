@@ -1,6 +1,9 @@
 // Jediné miesto, kde sa pridávajú vrstvy.
-// typ: 'okres'  – farebné okresy, hodnota sa číta z data/klima-okresy.json data/shmu-okresy.json alebo data/rucne.csv
+// typ: 'okres'  – farebné okresy, hodnota sa číta z data/*-okresy.json data/shmu-okresy.json alebo data/rucne.csv
+//      'kraj'   – farebné kraje, ceny bývania z projektu mapa-nehnutelnosti (js/projekty.js)
 //      'fv'     – mriežka výroby z data/pv-grid.json
+//      'body'   – stanice ako farebné body, data/stanice.json a data/ovzdusie.json
+//      'wms'    – živá mapová služba WMS
 //      'arcgis' – živá mapová služba (server ArcGIS, operácia export)
 const GEO = 'https://ags.geology.sk/arcgis/rest/services/WebServices';
 
@@ -12,19 +15,35 @@ export const FARBY = {
   oranzova: ['#fde3cf', '#fac19b', '#f29a63', '#dd7233', '#a94e18', '#6b2f0c'],
 };
 
+const REALITY = [
+  ['Ceny podľa krajov (NBS)', 'https://nbs.sk/statisticke-udaje/vybrane-makroekonomicke-ukazovatele/ceny-nehnutelnosti-na-byvanie/ceny-nehnutelnosti-na-byvanie-podla-krajov/'],
+  ['Cenová mapa (realstats.sk)', 'https://realstats.sk/mapa'], ['Cenová mapa (realityradar.eu)', 'https://realityradar.eu/cenova-mapa-slovenska'],
+];
+
+const SOLARGIS = [['Solargis, Global Solar Atlas', 'https://solargis.com/sk/resources/free-maps-and-gis-data?locality=slovakia']];
+const ERA5 = [['ERA5, Copernicus', 'https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels']];
+const SHMU_OPEN = [['Otvorené údaje SHMÚ', 'https://opendata.shmu.sk/meteorology/climate/']];
+const OVZDUSIE = [['Aktuálna mapa SHMÚ', 'https://www.shmu.sk/sk/?page=1&id=oko_mapy'], ['Mesačné správy SHMÚ', 'https://www.shmu.sk/sk/?page=1&id=oko_mes_s'], ['Údaje EEA', 'https://eeadmz1-downloads-webapp.azurewebsites.net/']];
+const MODEL = 'Hodinové hodnoty reanalýzy ERA5 v jednom bode okresu, 1992 – 2021. Skutočné extrémy bývajú väčšie, slovenský rekord je 42,2 °C.';
+const STANICE = 'Merania SHMÚ od júla 2025 do septembra 2026, nejde o dlhodobé rekordy.';
+
 export const VRSTVY = [
   { id: 'fv', skupina: 'Energia', nazov: 'Výroba solárnej elektrárne', typ: 'fv', jednotka: 'kWh/kWp za rok', farby: 'oranzova',
-    popis: 'Ročná výroba na 1 kWp, sklon 35°, juh, straty 14 %. Zdroj: PVGIS 5.3.',
-    odkazy: [['PVGIS', 'https://re.jrc.ec.europa.eu/pvg_tools/en/']] },
+    popis: 'Ročná výroba na 1 kWp, voľne stojaca konštrukcia, optimálny sklon približne 37°, juh. Priemer 1994 – 2018.', odkazy: SOLARGIS },
+  { id: 'ghi', skupina: 'Energia', nazov: 'Slnečné žiarenie za rok', typ: 'okres', pole: 'ghi', jednotka: 'kWh/m² za rok', farby: 'oranzova',
+    popis: 'Globálne žiarenie na vodorovnú plochu, priemer okresu za roky 1994 – 2018.', odkazy: SOLARGIS },
 
   { id: 'amplituda', skupina: 'Klíma', nazov: 'Teplotné výkyvy', typ: 'okres', pole: 'tAmplituda', jednotka: '°C', farby: 'oranzova',
-    popis: 'Rozdiel medzi najvyššou a najnižšou hodinovou teplotou za spracované roky v jednom bode okresu.' },
+    popis: `Rozdiel medzi najvyššou a najnižšou teplotou. ${MODEL}`, odkazy: ERA5 },
+  { id: 'tmax', skupina: 'Klíma', nazov: 'Najvyššia teplota (model)', typ: 'okres', pole: 'tMax', jednotka: '°C', farby: 'oranzova', popis: MODEL, odkazy: ERA5 },
+  { id: 'tmin', skupina: 'Klíma', nazov: 'Najnižšia teplota (model)', typ: 'okres', pole: 'tMin', jednotka: '°C', farby: 'modra', obratene: true, popis: `${MODEL} Tmavšia farba znamená väčší mráz.`, odkazy: ERA5 },
+  { id: 'tmax-stanice', skupina: 'Klíma', nazov: 'Najvyššia teplota nameraná na staniciach', typ: 'body', subor: 'stanice', pole: 'tMax', datum: 'tMaxDatum', jednotka: '°C', desatiny: 1, farby: 'oranzova', popis: STANICE, odkazy: SHMU_OPEN },
+  { id: 'tmin-stanice', skupina: 'Klíma', nazov: 'Najnižšia teplota nameraná na staniciach', typ: 'body', subor: 'stanice', pole: 'tMin', datum: 'tMinDatum', jednotka: '°C', desatiny: 1, farby: 'modra', obratene: true, popis: STANICE, odkazy: SHMU_OPEN },
+  { id: 'sneh', skupina: 'Klíma', nazov: 'Najvyššia snehová pokrývka na staniciach', typ: 'body', subor: 'stanice', pole: 'sneh', jednotka: 'cm', farby: 'modra', popis: `${STANICE} Ide o jednu zimu, v iných rokoch bývalo snehu viac.`, odkazy: SHMU_OPEN },
   { id: 'tpriemer', skupina: 'Klíma', nazov: 'Priemerná ročná teplota', typ: 'okres', pole: 'tPriemer', jednotka: '°C', desatiny: 1, farby: 'oranzova',
-    popis: 'Priemer okresu za roky 1961 – 2010, prepočet z mapy SHMÚ.', odkazy: SHMU },
-  { id: 'tmax', skupina: 'Klíma', nazov: 'Najvyššia teplota', typ: 'okres', pole: 'tMax', jednotka: '°C', farby: 'oranzova',
-    popis: 'Najvyššia hodinová teplota za spracované roky v jednom bode okresu.' },
-  { id: 'tmin', skupina: 'Klíma', nazov: 'Najnižšia teplota', typ: 'okres', pole: 'tMin', jednotka: '°C', farby: 'modra', obratene: true,
-    popis: 'Najnižšia hodinová teplota za spracované roky v jednom bode okresu. Tmavšia farba znamená väčší mráz.' },
+    popis: 'Priemer okresu za roky 1994 – 2018.', odkazy: SOLARGIS },
+  { id: 'naraz', skupina: 'Klíma', nazov: 'Nárazy vetra (model)', typ: 'okres', pole: 'naraz', jednotka: 'm/s', farby: 'modra',
+    popis: 'Najvyšší náraz v jednom bode okresu podľa reanalýzy ERA5, 1992 – 2021. Na hrebeňoch dáva model len asi 60 % nameranej hodnoty.', odkazy: ERA5 },
   { id: 'vietor', skupina: 'Klíma', nazov: 'Vietor: priemerná rýchlosť', typ: 'okres', pole: 'vietorPriemer', jednotka: 'm/s', desatiny: 1, farby: 'modra',
     popis: 'Priemer okresu za roky 1961 – 2010, prepočet z mapy SHMÚ. Hrebene majú viac, nárazy nie sú zahrnuté.',
     odkazy: [['Veterná mapa (ASB)', 'https://www.asb.sk/zelena-obnova/schyluje-sa-k-obnoveniu-vystavby-veternych-elektrarni-na-slovensku/attachment/veterna-mapa-slovenska'], ...SHMU] },
@@ -39,9 +58,14 @@ export const VRSTVY = [
   { id: 'spodna-voda', skupina: 'Voda', nazov: 'Podzemná voda', typ: 'arcgis', url: `${GEO}/UHPV/MapServer`,
     popis: 'Úroveň hladiny podzemnej vody, ŠGÚDŠ.',
     odkazy: [['Podzemné vody a sucho (SHMÚ)', 'https://www.shmu.sk/sk/?page=1364']] },
-  { id: 'sucho', skupina: 'Voda', nazov: 'Sucho', typ: 'okres', pole: 'sucho', jednotka: 'stupeň 0–5', farby: 'oranzova',
-    popis: 'Stupeň sucha podľa okresu, 0 bez sucha, 5 extrémne.',
-    odkazy: [['Monitoring sucha (SHMÚ)', 'https://www.shmu.sk/sk/?page=1&id=monitoring_sucha']] },
+  { id: 'sucho', skupina: 'Voda', nazov: 'Sucho (aktuálny stav)', typ: 'wms', url: 'https://drought.emergency.copernicus.eu/api/wms', vrstva: 'cdiad', autor: '© European Union, Copernicus EDO',
+    vzorky: [['#f0e442', 'pozorovanie'], ['#e69f00', 'varovanie'], ['#dc050c', 'poplach']],
+    popis: 'Kombinovaný ukazovateľ sucha CDI, rozlíšenie asi 5 km, obnovuje sa každých 10 dní. Bez farby: sucho sa neprejavuje.',
+    odkazy: [['Európske observatórium sucha', 'https://drought.emergency.copernicus.eu/tumbo/edo/map/'], ['Monitoring sucha (SHMÚ)', 'https://www.shmu.sk/sk/?page=1&id=monitoring_sucha']] },
+
+  ...[['pm10', 'PM10', 'Ročný limit je 40 µg/m³.'], ['pm25', 'PM2,5', 'Ročný limit je 20 µg/m³.'], ['no2', 'Oxid dusičitý NO₂', 'Ročný limit je 40 µg/m³.'], ['so2', 'Oxid siričitý SO₂', 'Triedu korózie AF z neho nemožno priamo určiť.']].map(([pole, nazov, limit]) => ({
+    id: pole, skupina: 'Kvalita ovzdušia', nazov, typ: 'body', subor: 'ovzdusie', pole, jednotka: 'µg/m³', desatiny: 1, farby: 'oranzova',
+    popis: `Ročný priemer 2025 na staniciach, vypočítaný z overených hodinových údajov. ${limit}`, odkazy: OVZDUSIE })),
 
   { id: 'radon', skupina: 'Podložie', nazov: 'Radónové riziko', typ: 'arcgis', url: `${GEO}/RADON/MapServer`,
     popis: 'Mapa radónového rizika 1 : 500 000, ŠGÚDŠ. Pre pozemok rozhoduje meranie.' },
@@ -50,4 +74,9 @@ export const VRSTVY = [
     odkazy: [['Geologické mapy (geoportál)', 'https://geoportal.gov.sk/maps/geological-maps/datasets?view=-380000,-1227000,609.5775200791']] },
   { id: 'geologia50', skupina: 'Podložie', nazov: 'Druh zeminy: geológia 1 : 50 000', typ: 'arcgis', url: `${GEO}/GM50/MapServer`, minZoom: 11,
     popis: 'Podrobná geologická mapa SR, ŠGÚDŠ. Zobrazí sa po priblížení.' },
+
+  { id: 'ceny', skupina: 'Nehnuteľnosti', nazov: 'Ceny bývania', typ: 'kraj', pole: 'cena', jednotka: '€/m²', farby: 'modra',
+    popis: 'Priemerná ponuková cena bývania v kraji, Národná banka Slovenska.', odkazy: REALITY },
+  { id: 'ceny-zmena', skupina: 'Nehnuteľnosti', nazov: 'Medziročná zmena cien bývania', typ: 'kraj', pole: 'zmenaCeny', jednotka: '%', desatiny: 1, farby: 'oranzova',
+    popis: 'Zmena priemernej ponukovej ceny oproti rovnakému štvrťroku minulého roka. Výpočet z údajov NBS.', odkazy: REALITY },
 ];

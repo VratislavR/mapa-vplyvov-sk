@@ -44,7 +44,7 @@ export function dokument(p, miesto, okresy) {
           { text: 'Orientačné údaje pre vonkajší priestor', bold: true, margin: [0, 6, 0, 0] },
           ...navrhTried(miesto.p).filter((x) => x.trieda).map((x) => `${x.vplyv}: ${x.dovod} (návrh ${x.trieda})`),
           ...(Number.isFinite(miesto.p.vietorPriemer) ? [`Priemerná rýchlosť vetra: ${cislo(miesto.p.vietorPriemer, 1)} m/s (SHMÚ)`] : []),
-          ...(Number.isFinite(miesto.p.tPriemer) ? [`Priemerná ročná teplota: ${cislo(miesto.p.tPriemer, 1)} °C (SHMÚ)`] : []),
+          ...(Number.isFinite(miesto.p.tPriemer) ? [`Priemerná ročná teplota: ${cislo(miesto.p.tPriemer, 1)} °C (Solargis)`] : []),
         ] },
         { width: 210, svg: mapkaSvg(okresy, miesto, miesto.p.id), fit: [210, 110] },
       ], columnGap: 14 },

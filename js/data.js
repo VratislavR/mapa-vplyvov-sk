@@ -34,8 +34,9 @@ export function bodVOkrese([lon, lat], prstence) {
 }
 
 export async function nacitaj() {
-  const [okresy, pv, klima, shmu, csv] = await Promise.all([
-    json('data/okresy.geojson'), json('data/pv-grid.json'), json('data/klima-okresy.json'), json('data/shmu-okresy.json'),
+  const [okresy, pv, era5, solargis, shmu, stanice, ovzdusie, csv] = await Promise.all([
+    json('data/okresy.geojson'), json('data/pv-grid.json'), json('data/era5-okresy.json'),
+    json('data/solargis-okresy.json'), json('data/shmu-okresy.json'), json('data/stanice.json'), json('data/ovzdusie.json'),
     fetch('data/rucne.csv').then((r) => (r.ok ? r.text() : 'id;okres')),
   ]);
   const rucne = new Map(citajCsv(csv).map((r) => [r.id, r]));
@@ -43,7 +44,9 @@ export async function nacitaj() {
     const { id } = f.properties;
     // Ručná hodnota má prednosť, prázdna bunka nič neprepíše.
     const vlastne = Object.fromEntries(Object.entries(rucne.get(id) ?? {}).filter(([, v]) => v !== null));
-    f.properties = { ...klima?.okresy[id], ...shmu?.okresy[id], ...vlastne, ...f.properties };
+    const merane = stanice?.stanice.filter((s) => s.okres === id) ?? [];
+    const namerane = merane.length ? { tMaxMer: Math.max(...merane.map((s) => s.tMax)), tMinMer: Math.min(...merane.map((s) => s.tMin)) } : {};
+    f.properties = { ...era5?.okresy[id], ...shmu?.okresy[id], ...solargis?.okresy[id], ...namerane, ...vlastne, ...f.properties };
   }
-  return { okresy, pv, klima };
+  return { okresy, pv, stanice, ovzdusie };
 }

@@ -2,20 +2,35 @@
 
 | Vrstva | Zdroj | Spôsob | Stav |
 |---|---|---|---|
-| Výroba FV | [PVGIS 5.3](https://re.jrc.ec.europa.eu/pvg_tools/en/) | predpočítané skriptom, API nepovoľuje volanie z prehliadača | pozri `data/pv-grid.json` |
-| Extrémy teploty, žiarenie | PVGIS 5.3, hodinové rady | predpočítané skriptom | pozri `data/klima-okresy.json` |
+| Výroba FV, žiarenie, priemerná teplota | [Solargis, Global Solar Atlas 2.0](https://solargis.com/sk/resources/free-maps-and-gis-data?locality=slovakia), 1994 – 2018 | súbor | hotové |
+| Extrémy teploty, nárazy, maximum žiarenia | ERA5 (Copernicus C3S / ECMWF), 1992 – 2021 | súbor | hotové, modelové hodnoty |
+| Teplota a sneh na staniciach | [opendata.shmu.sk](https://opendata.shmu.sk/README.txt) | súbor | hotové, 15 mesiacov |
+| Kvalita ovzdušia 2025 | [EEA](https://eeadmz1-downloads-webapp.azurewebsites.net/), údaje SHMÚ | súbor | hotové, zhoda so správou SHMÚ do 0,5 µg/m³ |
+| Nadmorská výška | Copernicus DEM GLO-90 | súbor | hotové |
+| Sucho | [Copernicus EDO](https://drought.emergency.copernicus.eu/), CDI | naživo | overené |
 | Radón | ŠGÚDŠ, služba `WebServices/RADON` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
 | Geológia 1 : 200 000 a 1 : 50 000 | ŠGÚDŠ, `WebServices/GM200`, `GM50` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
 | Podzemná voda | ŠGÚDŠ, `WebServices/UHPV` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
 | Povodne | SVP, `inspire/INSPIRE_MPO` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
-| Búrkové dni 1965 – 2010, vietor a teplota 1961 – 2010 | [SHMÚ, Klimatické pomery SR](https://www.shmu.sk/sk/?page=1064) | okresné priemery z obrázkových máp | hotové, © SHMÚ, súhlas na zverejnenie overiť |
+| Búrkové dni 1965 – 2010, vietor 1961 – 2010 | [SHMÚ, Klimatické pomery SR](https://www.shmu.sk/sk/?page=1064) | okresné priemery z obrázkových máp | **stránka vyžaduje súhlas SHMÚ** |
 | Izokeraunická mapa | [SEZ-KES](https://www.sez-kes.sk/aktuality/izokeraunicka-mapa-sr) | len odkaz, presnejšie hodnoty možno zapísať do stĺpca `burkoveDni` | nepoužité |
-| Sucho | [SHMÚ](https://www.shmu.sk/sk/?page=1&id=monitoring_sucha) | ručne, stĺpec `sucho` (0–5) | prázdne |
 | Základná rýchlosť vetra | STN EN 1991-1-4/NA, m/s | ručne, stĺpec `vietorZaklad` | prázdne |
 | Veterná mapa | [ASB](https://www.asb.sk/zelena-obnova/schyluje-sa-k-obnoveniu-vystavby-veternych-elektrarni-na-slovensku/attachment/veterna-mapa-slovenska) | len odkaz | obrázok, nekopírovať bez súhlasu |
 | Archív bleskov | [LightningMaps](https://www.lightningmaps.org/blitzortung/europe/index.php?bo_page=archive&lang=sk) | len odkaz | údaje nepreberať bez súhlasu |
+| Ceny bývania po krajoch | [NBS](https://nbs.sk/statisticke-udaje/vybrane-makroekonomicke-ukazovatele/ceny-nehnutelnosti-na-byvanie/ceny-nehnutelnosti-na-byvanie-podla-krajov/) cez projekt mapa-nehnutelnosti | naživo | hotové, treba uvádzať NBS; hranice krajov © ÚGKK SR, CC BY 4.0 |
+| Elektrizačná sústava | OpenStreetMap (ODbL) cez projekt sk-energy-map | naživo | hotové, úplnosť závisí od OSM |
+| Cezhraničné toky, výroba | [Energy-Charts](https://energy-charts.info) (ENTSO-E) cez projekt sk-energy-map | naživo | pri údajoch starších ako 3 hodiny sa zobrazí upozornenie |
 | Hranice okresov | ZBGIS cez [drakh/slovakia-gps-data](https://github.com/drakh/slovakia-gps-data), zjednodušené | v repozitári | repozitár neuvádza licenciu, overiť pred zverejnením |
 | Podklad | [OpenStreetMap](https://www.openstreetmap.org/copyright) | naživo | len pre bežnú návštevnosť |
+
+## Licencie a uvedenie zdroja
+
+- **Solargis:** stránka pre Slovensko uvádza CC BY-SA 4.0, metadáta súborov CC BY 4.0 s dodatkom o riešení sporov. Držíme sa prísnejšej: `pv-grid.json` a `solargis-okresy.json` šírte pod CC BY-SA 4.0. Uvádza sa „Solar resource map © 2021 Solargis“ a „© 2020 The World Bank, Source: Global Solar Atlas 2.0, Solar resource data: Solargis“.
+- **ERA5:** obsahuje upravené informácie Copernicus Climate Change Service. Európska komisia ani ECMWF nezodpovedajú za ich použitie.
+- **opendata.shmu.sk:** CC BY 4.0, zdroj SHMÚ, údaje sú spracované.
+- **EEA:** CC BY 4.0, vlastný výpočet ročných priemerov z overených hodinových údajov, najmenej 75 % platných hodín.
+- **Copernicus DEM:** © DLR e.V. 2010 – 2014 a © Airbus Defence and Space GmbH 2014 – 2018, poskytnuté v rámci programu COPERNICUS.
+- **www.shmu.sk:** obsah sa bez súhlasu SHMÚ nesmie použiť inak než pre vlastnú potrebu. Netýka sa to opendata.shmu.sk.
 
 ## Podklady protokolu
 
@@ -30,12 +45,18 @@ Otvorte `data/rucne.csv` v Exceli, vyplňte stĺpec a uložte ako **CSV UTF-8**.
 
 ## Obmedzenia
 
-- Klimatické hodnoty platia pre jeden bod okresu. V horských okresoch sa údolie a hrebeň výrazne líšia.
+- Cenová mapa €/m² z projektu mapa-nehnutelnosti nie je prevzatá, lebo sa počíta z ukážkových (vymyslených) ponúk.
+- Ceny NBS sú ponukové a platia pre celý kraj, nie pre okres ani obec.
+- Trasy vedení sú orientačné. Nenahrádzajú vytýčenie sietí ani vyjadrenie prevádzkovateľa.
+- Hodnoty ERA5 platia pre jeden bod okresu a sieť s krokom asi 25 km. V nížinách model podhodnocuje najvyššie teploty v priemere o 1 °C, nad 800 m ich naopak nadhodnocuje asi o 5 °C a na hrebeňoch dáva len asi 60 % nameraných nárazov.
+- Návrh triedy AA berie väčší z rozsahov ERA5 a staníc v okrese a pridáva rezervu 2 °C.
+- Staničné údaje pokrývajú len júl 2025 až september 2026 a jednu zimu.
+- Straty 9 % v údajoch Solargis sú odhad z pomeru výroby a žiarenia, hodnota 14 % vo formulári preto výsledok zníži.
 - Legendy máp SHMÚ majú krok 5 dní a 1 m/s. Pri 22,5 až 27,5 búrkového dňa preto aplikácia ukáže „AQ1 / AQ2“.
 - Bratislavu I zakrýva na mapách SHMÚ popis, jej hodnoty sú z najbližšieho okolia.
 - Priemerný vietor neobsahuje nárazy, preto sa z neho trieda AS neurčuje.
 - Izokeraunická mapa udáva búrkové dni, nie hustotu úderov Ng, ktorú používa STN EN 62305-2.
 - Geologická mapa ukazuje podložie. Rezistivitu pôdy pre uzemnenie treba zmerať.
 - Hranice okresov sú zjednodušené, pri hranici sa bod môže priradiť k susednému okresu.
-- Koeficienty sklonu a orientácie sú priemerom troch miest.
+- Vplyv sklonu a orientácie je vlastný výpočet s izotropnou oblohou pre stred Slovenska. Difúzne žiarenie podhodnocuje asi o 9 %, najmenej presný je pri strmých a severných plochách.
 - Podklad zadania cituje STN 33 2000-3 a STN-P-33 2000-5-51. Aplikácia používa triedy z STN 33 2000-5-51, porovnajte ich s platným vydaním.

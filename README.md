@@ -2,15 +2,19 @@
 
 Interaktívna mapa pre elektrotechnikov, projektantov a revíznych technikov. Pomáha určiť vonkajšie vplyvy podľa STN 33 2000-5-51 a pripraviť protokol v PDF priamo z mobilu alebo počítača.
 
-![Mapa Slovenska s počtom búrkových dní podľa okresov](docs/nahlad.png)
+![Odhad ročnej výroby solárnej elektrárne na Slovensku](docs/nahlad.png)
 
 ## Čo aplikácia vie
 
-- **Mapa:** búrkové dni, vietor a teplota podľa okresov, napojenie na mapy radónu, geológie, podzemnej vody a povodní
+- **Mapa:** teplotné extrémy, vietor, sneh, búrkové dni, slnečné žiarenie, kvalita ovzdušia, sucho, radón, geológia, podzemná voda a povodne
+- **Elektrizačná sústava:** vedenia, rozvodne, elektrárne, dátové centrá, cezhraničné toky a výroba, zapínajú sa nad ľubovoľnou vrstvou
+- **Ceny bývania:** priemerná ponuková cena a medziročná zmena podľa krajov (NBS)
 - **Poloha:** zameranie cez GPS alebo výber miesta v mape
 - **Protokol:** sprievodca vplyvmi AA až CB, východiskové sady a export do PDF
 - **Lehota revízie:** najkratšia lehota podľa určených tried
-- **Solárna elektráreň:** odhad ročnej a mesačnej výroby po doplnení údajov PVGIS
+- **Solárna elektráreň:** odhad ročnej a mesačnej výroby podľa výkonu, sklonu a orientácie
+
+![Elektrizačná sústava nad cenami bývania](docs/nahlad-siet.png)
 
 ![Sprievodca protokolom na mobile](docs/nahlad-mobil.png)
 
@@ -30,19 +34,24 @@ npm start
 
 Mapa beží na http://localhost:8000. Testy spustí `npm test` (Node.js 22 a novší).
 
-## Údaje
+## Databáza
 
-| Súbor | Obsah | Ako vznikne |
-|---|---|---|
-| `data/pv-grid.json` | výroba 1 kWp v mriežke, koeficienty sklonu a orientácie | `npm run data:pv` |
-| `data/klima-okresy.json` | extrémy teploty, žiarenie, výška | `npm run data:klima` |
-| `data/shmu-okresy.json` | búrkové dni, priemerný vietor a teplota | hotové, prepočet máp SHMÚ (`scripts/shmu_mapy.py`) |
-| `data/rucne.csv` | sucho, základná rýchlosť vetra, prípadné opravy | vyplníte v Exceli |
-| `data/okresy.geojson` | hranice 79 okresov | hotové |
+GitHub Pages nevie spustiť databázový server, údaje sú preto súbory v priečinku `data/`. Všetky sú vyplnené.
 
-**Prvé naplnenie údajov PVGIS:** na GitHube otvorte **Actions → Údaje PVGIS → Run workflow**. Vygeneruje oba súbory, uloží ich do repozitára a mapu znova zverejní.
+| Súbor | Obsah | Zdroj a licencia | Skript |
+|---|---|---|---|
+| `pv-grid.json` | mesačná výroba 1 kWp v 1631 bunkách, nadmorská výška, vplyv sklonu a orientácie | Solargis, CC BY-SA 4.0; Copernicus DEM | `solargis.py`, `vyska.py` |
+| `solargis-okresy.json` | slnečné žiarenie a priemerná teplota okresov | Solargis, CC BY-SA 4.0 | `solargis.py` |
+| `era5-okresy.json` | extrémy teploty, nárazy vetra, maximum žiarenia, 1992 – 2021 | ERA5, CC BY 4.0 | `era5.py` |
+| `stanice.json` | 101 klimatických staníc, júl 2025 – september 2026 | SHMÚ opendata, CC BY 4.0 | `stanice.py` |
+| `ovzdusie.json` | ročné priemery PM10, PM2,5, NO₂, SO₂ na 51 staniciach, 2025 | EEA, CC BY 4.0 | `stanice.py` |
+| `shmu-okresy.json` | búrkové dni, priemerný vietor | prepočet máp SHMÚ, **súhlas treba vybaviť** | `shmu_mapy.py` |
+| `okresy.geojson` | hranice 79 okresov | ZBGIS | |
+| `rucne.csv` | vaše opravy a základná rýchlosť vetra | vypĺňate v Exceli | |
 
-Radón, geológia, podzemná voda a povodne sa načítavajú naživo zo serverov ŠGÚDŠ a SVP. Podrobnosti a stav každého zdroja: [docs/ZDROJE.md](docs/ZDROJE.md). Ďalšie kroky: [docs/PLAN.md](docs/PLAN.md).
+Ceny bývania a údaje o sieti sa čítajú naživo z projektov [mapa-nehnutelnosti](https://github.com/VratislavR/mapa-nehnutelnosti) a [sk-energy-map](https://github.com/VratislavR/sk-energy-map), kde sa aj aktualizujú. Adresy sú v `js/projekty.js`. Ak niektorý z nich premenujete alebo skryjete, príslušné vrstvy prestanú fungovať.
+
+Radón, geológia, podzemná voda, povodne a sucho sa načítavajú naživo zo serverov ŠGÚDŠ, SVP a Copernicus. Podrobnosti a stav každého zdroja: [docs/ZDROJE.md](docs/ZDROJE.md). Ďalšie kroky: [docs/PLAN.md](docs/PLAN.md).
 
 ## Protokol a PDF
 
@@ -58,5 +67,6 @@ PDF vzniká priamo v prehliadači a údaje protokolu sa nikam neodosielajú. Roz
 - vzhľad PDF: `js/pdf.js`
 
 - nová vrstva: jeden záznam v `js/layers.js`
+- vrstvy elektrizačnej sústavy: `js/energia.js`
 - hranice tried: `js/classify.js`
 - výpočet výroby: `js/solar.js`

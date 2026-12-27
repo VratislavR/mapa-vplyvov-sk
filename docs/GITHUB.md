@@ -1,52 +1,31 @@
-# Nahratie na GitHub
+# Aktualizácia mapy na GitHube
 
-Potrebujete účet na [github.com](https://github.com) a program [GitHub Desktop](https://desktop.github.com). Príkazový riadok netreba.
+Mapa sa zverejňuje priamo z vetvy `main` na https://vratislavr.github.io/mapa-vplyvov-sk/.
 
-## 1. Nahratie projektu
+## 1. Nahratie novej verzie cez prehliadač
 
-1. Rozbaľte `mapa-vplyvov-sk.zip` napríklad do priečinka Dokumenty.
-2. Otvorte GitHub Desktop a prihláste sa.
-3. Zvoľte **File → Add local repository** a vyberte priečinok `mapa-vplyvov-sk`, v ktorom je súbor `index.html`.
-4. Kliknite na **Publish repository**.
-5. Názov nechajte `mapa-vplyvov-sk`, do poľa **Description** vložte popis z časti 5.
-6. Zrušte zaškrtnutie **Keep this code private**. Pri bezplatnom účte funguje GitHub Pages len s verejným repozitárom.
-7. Potvrďte **Publish repository**.
+1. Rozbaľte ZIP a otvorte priečinok `mapa-vplyvov-sk`.
+2. Na GitHube otvorte repozitár a zvoľte **Add file → Upload files**.
+3. Presuňte do okna **obsah** priečinka, teda `index.html`, `README.md`, `package.json` a priečinky `css`, `data`, `docs`, `js`, `scripts`, `tests`, `vendor`. Nie samotný priečinok.
+4. Do opisu napíšte „Databáza klímy, ovzdušia a solárnej výroby“ a kliknite na **Commit changes**.
+5. O minútu až dve obnovte mapu pomocou **Ctrl + F5**.
 
-## 2. Zapnutie stránky
+Ak ste na GitHube menili `data/rucne.csv`, tento súbor nenahrávajte, inak sa vaše zmeny prepíšu.
 
-1. Na GitHube otvorte repozitár a v ňom **Settings → Pages**.
-2. V časti **Build and deployment → Source** vyberte **GitHub Actions**.
-3. Otvorte **Actions → Test a nasadenie → Run workflow** a potvrďte.
-4. Keď sa pri behu objaví zelená značka, mapa je na `https://VASE_MENO.github.io/mapa-vplyvov-sk/`.
+Súbory `scripts/pvgis.mjs`, `scripts/pv-grid.mjs` a `scripts/klima.mjs` už netreba, na GitHube ich môžete vymazať.
 
-Prvý automatický beh môže skončiť červenou značkou, lebo prebehol skôr, než ste zapli Pages. Beh z kroku 3 to napraví.
-
-## 3. Doplnenie údajov PVGIS
-
-1. Otvorte **Actions → Údaje PVGIS → Run workflow**.
-2. Po úspešnom behu sa mapa sama zverejní znova.
-
-Ak beh skončí správou „PVGIS má odstávku“, zopakujte ho neskôr. Zvyšok mapy funguje aj bez týchto údajov.
-
-## 4. Neskoršie zmeny
-
-1. Upravte súbor v priečinku projektu, napríklad `data/rucne.csv`.
-2. V GitHub Desktop kliknite na **Fetch origin**, prípadne **Pull origin**. Stiahnu sa údaje, ktoré doplnil GitHub.
-3. Do poľa **Summary** napíšte, čo ste zmenili, a kliknite na **Commit to main**.
-4. Kliknite na **Push origin**. Mapa sa zverejní automaticky.
-
-## 5. Texty na skopírovanie
+## 2. Texty na skopírovanie
 
 **Description** (na stránke repozitára cez ozubené koliesko pri About):
 
 ```text
-Interaktívna mapa Slovenska na určenie vonkajších vplyvov podľa STN 33 2000-5-51: GPS poloha, lehota revízie a protokol v PDF.
+Interaktívna mapa Slovenska na určenie vonkajších vplyvov podľa STN 33 2000-5-51: GPS, protokol v PDF, elektrická sieť a ceny bývania.
 ```
 
 **Website:**
 
 ```text
-https://VASE_MENO.github.io/mapa-vplyvov-sk/
+https://vratislavr.github.io/mapa-vplyvov-sk/
 ```
 
 **Topics:**
@@ -66,11 +45,13 @@ Opis vydania:
 ```text
 Prvá verejná verzia mapy vonkajších vplyvov pre Slovensko.
 
-- búrkové dni, vietor a teplota pre 79 okresov
+- teplotné extrémy, vietor, slnečné žiarenie a búrkové dni pre 79 okresov
+- kvalita ovzdušia na 51 staniciach a odhad solárnej výroby
 - zameranie polohy cez GPS
 - sprievodca určením vplyvov AA až CB
 - najkratšia lehota revízie podľa určených tried
 - export protokolu do PDF
+- elektrizačná sústava, cezhraničné toky a ceny bývania po krajoch
 
 Skúšobná verzia. Triedy a lehoty overte v platných normách.
 ```
@@ -82,7 +63,7 @@ Pripravil som interaktívnu mapu Slovenska na určovanie vonkajších vplyvov po
 
 Ide o skúšobnú verziu, preto privítam pripomienky najmä k triedam a lehotám.
 
-https://VASE_MENO.github.io/mapa-vplyvov-sk/
+https://vratislavr.github.io/mapa-vplyvov-sk/
 ```
 
 ## Pred zverejnením

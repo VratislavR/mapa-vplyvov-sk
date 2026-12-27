@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { teplotaAA, slnkoAN, burkyAQ, burkyNavrh, vietorAS, navrhTried } from '../js/classify.js';
-import { interpoluj, faktor, vyroba } from '../js/solar.js';
+import { interpoluj, faktor, vyroba, vyskaMiesta } from '../js/solar.js';
 import { citajCsv, bodVOkrese } from '../js/data.js';
 import { VRSTVY, FARBY } from '../js/layers.js';
 
@@ -21,7 +21,8 @@ test('chýbajúce údaje nedajú triedu', () => assert.ok(navrhTried({}).every((
 
 const jednotky = Array(12).fill(1);
 const pv = {
-  body: [{ lat: 48, lon: 18, vyska: 100, mesiace: Array(12).fill(100) }, { lat: 48, lon: 19, vyska: 300, mesiace: Array(12).fill(80) }],
+  refStraty: 14,
+  body: [{ lat: 48, lon: 18, vyska: 100, vyskaMax: 150, mesiace: Array(12).fill(100) }, { lat: 48, lon: 19, vyska: 300, mesiace: Array(12).fill(80) }],
   faktory: { sklony: [0, 35, 90], azimuty: [-180, 0, 180], hodnoty: [[0.8, 0.8, 0.8], [0.5, 1, 0.5], [0.2, 0.6, 0.2]].map((r) => r.map((k) => jednotky.map((x) => x * k))) },
 };
 test('interpolácia mriežky', () => {
@@ -35,6 +36,27 @@ test('koeficient a výroba', () => {
   const v = { lat: 48, lon: 18, kwp: 5, sklon: 35, azimut: 0, straty: 14 };
   assert.ok(Math.abs(vyroba(pv, v).rok - 6000) < 1e-6);
   assert.ok(Math.abs(vyroba(pv, { ...v, straty: 57 }).rok - 3000) < 1e-6);
+});
+test('návrh teploty berie merania aj rezervu', () => {
+  const aa = (o) => navrhTried(o)[0].trieda;
+  assert.equal(aa({ tMin: -15, tMax: 37 }), 'AA3 + AA4');
+  assert.equal(aa({ tMin: -15, tMax: 37, tMaxMer: 40.8, tMinMer: -10 }), 'AA7');
+  assert.equal(aa({ tMin: -24, tMax: 37 }), 'AA8');
+});
+test('výška z najbližšej bunky', () => {
+  assert.deepEqual(vyskaMiesta(pv, 48.01, 18.1), { vyska: 100, vyskaMax: 150 });
+  assert.equal(navrhTried({ vyska: 1500, vyskaMax: 2300 })[1].trieda, 'AC1 / AC2');
+});
+test('databáza v data/ je úplná', async () => {
+  const j = async (n) => JSON.parse(await readFile(`data/${n}.json`, 'utf8'));
+  const [pvg, era, sol, st, ov] = await Promise.all(['pv-grid', 'era5-okresy', 'solargis-okresy', 'stanice', 'ovzdusie'].map(j));
+  for (const o of [era, sol]) assert.equal(Object.keys(o.okresy).length, 79);
+  for (const o of Object.values(era.okresy)) assert.ok(o.tMin > -45 && o.tMin < -5 && o.tMax > 20 && o.tMax < 45 && o.naraz > 10 && o.naraz < 90 && o.gMax > 700 && o.gMax < 1120, JSON.stringify(o));
+  for (const b of pvg.body) { const r = b.mesiace.reduce((x, y) => x + y); assert.ok(r > 700 && r < 1300 && b.vyskaMax < 2700); }
+  const i = pvg.faktory.sklony.indexOf(37);
+  assert.ok(faktor(pvg.faktory, pvg.faktory.sklony[i], 0).every((x) => Math.abs(x - 1) < 1e-3));
+  assert.ok(st.stanice.length > 90 && Math.max(...st.stanice.map((s) => s.tMax)) === 42.2 && st.stanice.every((s) => s.sneh === null || s.sneh < 400));
+  assert.equal(ov.stanice.find((s) => s.nazov.startsWith('Veľká Ida')).pm10, 30.7);
 });
 test('CSV z Excelu', () => {
   assert.deepEqual(citajCsv('\uFEFFid;okres;burkoveDni\r\n101;Bratislava I;27,5\r\n102;X;\r\n'),
@@ -52,5 +74,5 @@ test('súbory v data/', async () => {
 });
 test('vrstvy sú úplné', () => {
   assert.equal(new Set(VRSTVY.map((v) => v.id)).size, VRSTVY.length);
-  for (const v of VRSTVY) assert.ok(v.typ === 'arcgis' ? v.url : FARBY[v.farby], v.id);
+  for (const v of VRSTVY) assert.ok(['arcgis', 'wms'].includes(v.typ) ? v.url : FARBY[v.farby], v.id);
 });
