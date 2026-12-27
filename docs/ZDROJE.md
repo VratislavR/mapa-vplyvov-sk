@@ -5,7 +5,9 @@
 | Výroba FV, žiarenie, priemerná teplota | [Solargis, Global Solar Atlas 2.0](https://solargis.com/sk/resources/free-maps-and-gis-data?locality=slovakia), 1994 – 2018 | súbor | hotové |
 | Extrémy teploty, nárazy, maximum žiarenia | ERA5 (Copernicus C3S / ECMWF), 1992 – 2021 | súbor | hotové, modelové hodnoty |
 | Teplota a sneh na staniciach | [opendata.shmu.sk](https://opendata.shmu.sk/README.txt) | súbor | hotové, 15 mesiacov |
-| Kvalita ovzdušia 2025 | [EEA](https://eeadmz1-downloads-webapp.azurewebsites.net/), údaje SHMÚ | súbor | hotové, zhoda so správou SHMÚ do 0,5 µg/m³ |
+| Kvalita ovzdušia, stanice | [EEA](https://eeadmz1-downloads-webapp.azurewebsites.net/), hodinové merania SHMÚ | súbor | hotové, 2017 – 2026 |
+| Kvalita ovzdušia, súvislé mapy 2025 | CAMS, EEA, ESA WorldCover, Copernicus DEM | súbor | vlastný odhad |
+| Predpoveď ovzdušia | [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api), model CAMS | naživo po stlačení tlačidla | len nekomerčné použitie |
 | Nadmorská výška | Copernicus DEM GLO-90 | súbor | hotové |
 | Sucho | [Copernicus EDO](https://drought.emergency.copernicus.eu/), CDI | naživo | overené |
 | Radón | ŠGÚDŠ, služba `WebServices/RADON` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
@@ -32,6 +34,28 @@
 - **Copernicus DEM:** © DLR e.V. 2010 – 2014 a © Airbus Defence and Space GmbH 2014 – 2018, poskytnuté v rámci programu COPERNICUS.
 - **www.shmu.sk:** obsah sa bez súhlasu SHMÚ nesmie použiť inak než pre vlastnú potrebu. Netýka sa to opendata.shmu.sk.
 
+## Kvalita ovzdušia
+
+- **Stanice:** ročný a mesačný priemer sa počíta, ak je platných aspoň 75 % hodín. Pri ozóne je to priemer denných 8-hodinových maxím. Rok 2026 je predbežný.
+- **Kontrola:** ročné hodnoty PM10 a PM2,5 sa zhodujú s ročnými správami SHMÚ 2018 – 2025 vo všetkých riadkoch, ktoré sa dali automaticky porovnať (do 1 µg/m³). Počet dní nad limitom PM10 v roku 2025 sedí v Jelšave (39) a Plášťovciach (37), vo Veľkej Ide vychádza 41 namiesto 42.
+- **Mesačné správy SHMÚ** obsahujú hodnoty staníc len v grafoch, mesačné čísla sú preto vypočítané z tých istých meraní.
+- **Súvislé mapy** nie sú model RIO od SHMÚ, ten sa bez súhlasu preberať nesmie. Vznikli spojením modelu CAMS, zastavanosti, nadmorskej výšky a pozaďových staníc. Presnosť je overená vynechávaním staníc:
+
+| Látka | Stanice | Typická chyba, µg/m³ | Podiel vysvetlených rozdielov |
+|---|---|---|---|
+| PM10 | 32 | ±2,8 | 15 % |
+| PM2,5 | 32 | ±2,3 | 18 % |
+| O₃ | 22 | ±8,0 | 29 % |
+| NO₂ | 26 | ±2,6 | 60 % |
+| NOₓ | 26 | ±4,9 | 51 % |
+| SO₂ | 10 | ±2,5 | žiadny, len orientačný model |
+| CO | 17 | ±155,8 | žiadny, len orientačný model |
+
+- Pri PM10 a PM2,5 mapa vystihuje len malú časť rozdielov medzi miestami. Smerodajné sú štítky staníc.
+- **Benzén** má len stanice, posledný úplný rok je 2024. **Ortuť** v otvorených údajoch nie je.
+- Mapy EEA s krokom 1 km sa pri príprave nedali stiahnuť, portál mal výpadok.
+- CAMS: obsahuje upravené informácie Copernicus Atmosphere Monitoring Service 2025. ESA WorldCover 2021: © ESA WorldCover project, CC BY 4.0.
+
 ## Podklady protokolu
 
 - Lehoty revízií: dodaná Tabuľka 1 – Lehoty pravidelných revízií podľa vonkajších vplyvov. Ich zhodu s kódom stráži `tests/protokol.test.mjs`.
@@ -45,7 +69,8 @@ Otvorte `data/rucne.csv` v Exceli, vyplňte stĺpec a uložte ako **CSV UTF-8**.
 
 ## Obmedzenia
 
-- Cenová mapa €/m² z projektu mapa-nehnutelnosti nie je prevzatá, lebo sa počíta z ukážkových (vymyslených) ponúk.
+- Cenová mapa €/m² sa počíta z ponúk projektu mapa-nehnutelnosti. Kým sú tam len vygenerované ukážky, aplikácia pri nej píše „Ukážkové údaje“. Upozornenie zmizne, keď aspoň jedna ponuka má odkaz alebo kanceláriu.
+- Legendy vrstiev ŠGÚDŠ a SVP posiela ich server, bez neho sa zobrazí len odkaz.
 - Ceny NBS sú ponukové a platia pre celý kraj, nie pre okres ani obec.
 - Trasy vedení sú orientačné. Nenahrádzajú vytýčenie sietí ani vyjadrenie prevádzkovateľa.
 - Hodnoty ERA5 platia pre jeden bod okresu a sieť s krokom asi 25 km. V nížinách model podhodnocuje najvyššie teploty v priemere o 1 °C, nad 800 m ich naopak nadhodnocuje asi o 5 °C a na hrebeňoch dáva len asi 60 % nameraných nárazov.

@@ -3,7 +3,8 @@ import { nacitaj, bodVOkrese } from './data.js';
 import { navrhTried } from './classify.js';
 import { vyroba, vyskaMiesta } from './solar.js';
 import { vytvorEnergiu } from './energia.js';
-import { ceny, kraje, krajOkresu } from './projekty.js';
+import { ceny, kraje, krajOkresu, nacitajZdroj, ponuky, cenovaMriezka, suUkazkove, znackyArcGis } from './projekty.js';
+import { vytvorOvzdusie } from './ovzdusie.js';
 import { vytvorPruvodcu } from './pruvodca.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ const cislo = (x, d = 0) => x.toLocaleString('sk-SK', { minimumFractionDigits: d
 const MESIACE = ['jan', 'feb', 'mar', 'apr', 'máj', 'jún', 'júl', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const HRANICE = L.latLngBounds([47.73, 16.83], [49.62, 22.57]);
 
-const mapa = L.map('mapa', { minZoom: 6, maxZoom: 17, renderer: L.canvas({ tolerance: 4, padding: 0.3 }) }).fitBounds(HRANICE);
+const mapa = L.map('mapa', { minZoom: 6, maxZoom: 17, renderer: L.canvas({ tolerance: 4, padding: 0.3 }) }).fitBounds(HRANICE, { paddingBottomRight: [innerWidth > 1000 ? 260 : 0, 0] });
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 }).addTo(mapa);
@@ -34,7 +35,7 @@ const ArcGis = L.TileLayer.extend({
   },
 });
 
-let data, energia, vrstva, aktivna = null, poloha = null, znacka = null, kruh = null;
+let data, energia, ovzdusie, obdobie = null, vrstva, aktivna = null, poloha = null, znacka = null, kruh = null;
 
 function stupnica(hodnoty, farby, obratene) {
   const min = Math.min(...hodnoty), max = Math.max(...hodnoty);
@@ -43,14 +44,46 @@ function stupnica(hodnoty, farby, obratene) {
   return { f, min, krok, farba: (v) => f[Math.min(f.length - 1, Math.floor((v - min) / krok))] };
 }
 
-function legenda(st, v) {
-  const d = v.desatiny ?? 0;
-  const pasy = st.f.map((farba, i) => {
-    const i2 = el('i');
-    i2.style.background = farba;
-    return el('span', {}, i2, cislo(st.min + i * st.krok, d));
-  });
-  $('legenda').replaceChildren(el('div', { className: 'leg' }, ...pasy), el('p', { className: 'pozn', textContent: `${v.jednotka}; číslo je dolná hranica farby` }));
+// Legenda je priamo v mape. Obsah tematickej vrstvy a siete sa mení nezávisle.
+const Legenda = L.Control.extend({
+  onAdd() {
+    const d = el('details', { id: 'legenda-mapy', className: 'legenda', open: true }, el('summary', { textContent: 'Legenda' }), el('div', { id: 'legenda' }), el('div', { id: 'siet-legenda' }));
+    L.DomEvent.disableClickPropagation(d);
+    L.DomEvent.disableScrollPropagation(d);
+    return d;
+  },
+});
+new Legenda({ position: 'bottomright' }).addTo(mapa);
+
+const vzorka = (farba, text, trieda = '') => {
+  const i = el('i', { className: trieda });
+  i.style.background = farba;
+  return el('span', {}, i, text);
+};
+const nadpisLegendy = (v) => el('strong', { textContent: v.nazov });
+function legenda(st, v, ...dodatok) {
+  const c = (x) => cislo(x, v.desatiny ?? 0);
+  const pasy = st.f.map((farba, i) => vzorka(farba, `${c(st.min + i * st.krok)} až ${c(st.min + (i + 1) * st.krok)}`, 'plocha'));
+  $('legenda').replaceChildren(nadpisLegendy(v), el('small', { textContent: v.jednotka }), el('div', { className: 'pasy' }, ...pasy.reverse()),
+    ...(v.bezUdajov ? [vzorka('transparent', 'bez údajov', 'plocha obrys')] : []), ...dodatok);
+}
+
+/** Legenda ArcGIS služby: obrázky a popisy posiela server poskytovateľa. */
+async function legendaArcGis(v) {
+  const odkaz = el('a', { href: `${v.url}/legend`, target: '_blank', rel: 'noopener', textContent: 'Legenda na stránke poskytovateľa' });
+  $('legenda').replaceChildren(nadpisLegendy(v), el('small', { textContent: 'Načítavam legendu…' }));
+  try {
+    const casti = znackyArcGis(await nacitajZdroj(`${v.url}/legend?f=json`));
+    if (aktivna !== v) return;
+    if (!casti.length) throw new Error('prázdna legenda');
+    $('legenda').replaceChildren(nadpisLegendy(v), ...casti.flatMap((s) => [
+      ...(casti.length > 1 ? [el('small', { textContent: s.nazov })] : []),
+      el('div', { className: 'pasy' }, ...s.znacky.map((z) => el('span', {}, el('img', { src: z.obrazok, alt: '' }), z.popis || s.nazov))),
+    ]), odkaz);
+  } catch (e) {
+    console.error(e);
+    if (aktivna === v) $('legenda').replaceChildren(nadpisLegendy(v), el('small', { textContent: 'Legendu sa nepodarilo načítať.' }), odkaz);
+  }
 }
 
 function tabulka(v, riadky) {
@@ -61,7 +94,9 @@ function tabulka(v, riadky) {
 
 const obrysy = () => L.geoJSON(data.okresy, { interactive: false, style: { color: '#52514e', weight: 0.8, fill: false } });
 
+let poradie = 0;
 async function zobraz(id) {
+  const toto = ++poradie; // staršie nedokončené volanie sa po načítaní zahodí
   const v = VRSTVY.find((x) => x.id === id) ?? VRSTVY[0];
   vrstva?.remove();
   vrstva = null;
@@ -69,10 +104,12 @@ async function zobraz(id) {
   $('vrstva').value = v.id;
   $('popis').textContent = v.popis;
   $('stav').textContent = '';
-  $('legenda').replaceChildren();
+  $('obdobie-riadok').hidden = true;
+  $('legenda').replaceChildren(nadpisLegendy(v));
   tabulka(v, []);
   $('odkazy').replaceChildren(...(v.odkazy ?? []).flatMap(([t, h], i) => [i ? ' · ' : 'Zdroje: ', el('a', { href: h, target: '_blank', rel: 'noopener', textContent: t })]));
   const kryt = Number($('krytie').value);
+  $('legenda-mapy').style.setProperty('--kryt', kryt);
 
   if (v.typ === 'okres' || v.typ === 'kraj') {
     let uzemie = data.okresy;
@@ -81,19 +118,19 @@ async function zobraz(id) {
       vrstva = obrysy().addTo(mapa);
       try {
         const k = await kraje();
-        if (aktivna !== v) return; // medzičasom bola zvolená iná vrstva
+        if (toto !== poradie) return;
         uzemie = k.geojson;
         $('popis').textContent = `${v.popis} Obdobie: ${k.obdobie}.`;
       } catch (e) {
         console.error(e);
-        if (aktivna === v) $('stav').textContent = `Ceny bývania sa nepodarilo načítať (${e.message}).`;
+        if (toto === poradie) $('stav').textContent = `Ceny bývania sa nepodarilo načítať (${e.message}).`;
         return;
       }
       vrstva.remove();
     }
     const okresy = uzemie.features.map((f) => f.properties).filter((p) => Number.isFinite(p[v.pole]));
     const st = okresy.length ? stupnica(okresy.map((p) => p[v.pole]), FARBY[v.farby], v.obratene) : null;
-    if (st) legenda(st, v);
+    if (st) legenda(st, { ...v, bezUdajov: okresy.length < uzemie.features.length });
     if (okresy.length < uzemie.features.length) {
       $('stav').textContent = okresy.length
         ? `Údaje má ${okresy.length} z ${uzemie.features.length} území, ostatné sú bez výplne.`
@@ -133,13 +170,59 @@ async function zobraz(id) {
         .bindTooltip(el('span', { textContent: `${s.nazov}: ${cislo(s[v.pole], v.desatiny ?? 0)} ${v.jednotka}${v.datum ? `, ${s[v.datum].split('-').reverse().map(Number).join('. ')}` : ''}` })))]);
     }
     vrstva ??= obrysy();
+  } else if (v.typ === 'odkaz') {
+    $('stav').textContent = 'Pre túto látku nie sú otvorené údaje, použite odkazy nižšie.';
+    vrstva = obrysy();
+  } else if (v.typ === 'ovzdusie') {
+    ulozAdresu();
+    vrstva = obrysy().addTo(mapa);
+    try {
+      const o = await ovzdusie.vrstva(v.id, obdobie, kryt);
+      if (toto !== poradie) return;
+      const volba = (x) => el('option', { value: x, textContent: o.nazovObdobia(x) + (x === '2025' && o.raster ? ', mapa a stanice' : '') });
+      $('obdobie').replaceChildren(el('optgroup', { label: 'Roky' }, ...o.obdobia.roky.map(volba)), el('optgroup', { label: 'Mesiace' }, ...o.obdobia.mesiace.map(volba)));
+      $('obdobie').value = o.obdobie;
+      $('obdobie-riadok').hidden = false;
+      $('legenda').replaceChildren(...o.legenda);
+      if ($('kurzor')) Object.assign($('kurzor'), { raster: o.raster, desatiny: v.desatiny });
+      tabulka(v, o.hodnoty.sort((a, b) => b[1] - a[1]));
+      vrstva.remove();
+      vrstva = L.featureGroup([obrysy(), ...o.casti]);
+      vrstva.setOpacity = (x) => o.obraz?.setOpacity(x);
+      vrstva.bringToFront = () => vrstva;
+    } catch (e) {
+      console.error(e);
+      if (toto === poradie) $('stav').textContent = `Údaje o ovzduší sa nepodarilo načítať (${e.message}).`;
+      return;
+    }
+  } else if (v.typ === 'cenova') {
+    ulozAdresu();
+    vrstva = obrysy().addTo(mapa);
+    try {
+      const vsetky = await ponuky();
+      if (toto !== poradie) return;
+      const bunky = cenovaMriezka(vsetky, mapa.getZoom());
+      vrstva.remove();
+      if (!bunky.length) { $('stav').textContent = 'Zdroj neobsahuje žiadne ponuky na predaj.'; vrstva = obrysy(); } else {
+        const ukazka = suUkazkove(vsetky);
+        if (ukazka) $('stav').textContent = 'UKÁŽKOVÉ ÚDAJE. Ceny sú vymyslené, kým projekt mapa-nehnutelnosti nemá skutočné ponuky.';
+        const st = stupnica(bunky.map((b) => b.cena), FARBY[v.farby]);
+        legenda(st, v, ...(ukazka ? [el('b', { className: 'pozor', textContent: 'Ukážkové údaje' })] : []));
+        vrstva = L.featureGroup([obrysy(), ...bunky.map((b) => L.rectangle(b.hranice, { color: '#fff', weight: 1, fillColor: st.farba(b.cena), fillOpacity: kryt })
+          .bindTooltip(`${cislo(b.cena)} €/m², priemer z ${b.pocet} ${b.pocet === 1 ? 'ponuky' : 'ponúk'}${ukazka ? ' (ukážka)' : ''}`, { sticky: true }))]);
+      }
+    } catch (e) {
+      console.error(e);
+      if (toto === poradie) $('stav').textContent = `Cenovú mapu sa nepodarilo načítať (${e.message}).`;
+      return;
+    }
   } else {
-    if (v.vzorky) $('legenda').replaceChildren(el('div', { className: 'vzorky' }, ...v.vzorky.map(([f, t]) => { const i = el('i', { className: 'gula' }); i.style.background = f; return el('span', {}, i, t); })));
+    if (v.vzorky) $('legenda').replaceChildren(nadpisLegendy(v), el('div', { className: 'pasy' }, ...v.vzorky.map(([f, t]) => vzorka(f, t, 'plocha')), vzorka('transparent', 'bez prejavu sucha', 'plocha obrys')));
     const dlazdice = v.typ === 'wms' ? L.tileLayer.wms(v.url, { layers: v.vrstva, format: 'image/png', transparent: true, uppercase: true, tileSize: 512, opacity: kryt, attribution: v.autor, bounds: HRANICE }) : new ArcGis(v.url, { tileSize: 512, opacity: kryt, minZoom: v.minZoom ?? 6, bounds: HRANICE, attribution: v.skupina === 'Voda' && v.id === 'povodne' ? '© SVP, š. p.' : '© ŠGÚDŠ' });
     let nacitane = 0;
     dlazdice.on('tileload', () => { nacitane++; $('stav').textContent = ''; });
     dlazdice.on('tileerror', () => { if (!nacitane && aktivna === v) $('stav').textContent = 'Mapová služba poskytovateľa neodpovedá. Skúste neskôr alebo otvorte zdroj.'; });
-    if (v.typ === 'arcgis') $('legenda').replaceChildren(el('p', { className: 'pozn' }, el('a', { href: `${v.url}/legend`, target: '_blank', rel: 'noopener', textContent: 'Legenda poskytovateľa' })));
+    if (v.typ === 'arcgis') legendaArcGis(v);
     if (v.minZoom > mapa.getZoom()) $('stav').textContent = 'Priblížte mapu, vrstva sa zobrazí v podrobnejšej mierke.';
     vrstva = L.featureGroup([dlazdice, obrysy()]);
     vrstva.setOpacity = (x) => dlazdice.setOpacity(x);
@@ -153,6 +236,7 @@ async function zobraz(id) {
 function ulozAdresu() {
   const q = new URLSearchParams({ vrstva: aktivna.id });
   if (poloha) { q.set('lat', poloha.lat.toFixed(4)); q.set('lon', poloha.lon.toFixed(4)); }
+  if (obdobie && aktivna.typ === 'ovzdusie') q.set('obdobie', obdobie);
   if (energia?.aktivne().length) q.set('siet', energia.aktivne().join(','));
   history.replaceState(null, '', `#${q}`);
 }
@@ -166,6 +250,7 @@ function vyberMiesto(lat, lon, presnost = null) {
     znacka?.remove();
     $('okres').value = '';
     $('miesto-cena').replaceChildren();
+    $('miesto-ovzdusie').replaceChildren();
     $('miesto').replaceChildren(el('p', { textContent: 'Bod je mimo územia Slovenska.' }));
     vypocetFv();
     return;
@@ -181,17 +266,33 @@ function vyberMiesto(lat, lon, presnost = null) {
     el('p', { textContent: `Okres ${p.nazov}, ${cislo(lat, 4)} s. š., ${cislo(lon, 4)} v. d.` }),
     el('table', {}, el('tbody', {}, ...navrhTried(p).map((t) =>
       el('tr', {}, el('td', {}, el('strong', { textContent: t.trieda ?? '–' })), el('td', {}, t.vplyv, el('div', { className: 'pozn', textContent: t.dovod })))))),
-    el('p', { className: 'pozn', textContent: 'Návrh pre vonkajší priestor z jedného bodu okresu. Triedy overte v platnej norme.' }), ...ovzdusieMiesta(lat, lon));
+    el('p', { className: 'pozn', textContent: 'Návrh pre vonkajší priestor z jedného bodu okresu. Triedy overte v platnej norme.' }));
+  ovzdusieMiesta(poloha);
   cenaMiesta(p.id);
   vypocetFv();
   ulozAdresu();
 }
 
-function ovzdusieMiesta(lat, lon) {
-  const n = (data.ovzdusie?.stanice ?? []).map((s) => ({ s, km: mapa.distance([lat, lon], [s.lat, s.lon]) / 1000 })).sort((a, b) => a.km - b.km)[0];
-  if (!n) return [];
-  const latky = [['pm10', 'PM10'], ['pm25', 'PM2,5'], ['no2', 'NO₂'], ['so2', 'SO₂']].filter(([k]) => n.s[k] !== undefined).map(([k, t]) => `${t} ${cislo(n.s[k], 1)}`);
-  return [el('p', { textContent: `Ovzdušie: ${latky.join(', ')} µg/m³` }), el('p', { className: 'pozn', textContent: `Ročný priemer ${data.ovzdusie.rok}, najbližšia stanica ${n.s.nazov}, ${cislo(n.km)} km` })];
+async function ovzdusieMiesta({ lat, lon }) {
+  const ciel = $('miesto-ovzdusie');
+  ciel.replaceChildren();
+  try {
+    const h = await ovzdusie.miesto(lat, lon);
+    if (poloha?.lat !== lat || poloha?.lon !== lon || !h.length) return;
+    poloha.ovzdusie = h;
+    const tab = (hlava, riadky) => el('table', {}, el('thead', {}, el('tr', {}, ...hlava.map((t, i) => el('th', { textContent: t, className: i ? 'c' : '' })))), el('tbody', {}, ...riadky.map((r) => el('tr', {}, ...r.map((t, i) => el('td', { textContent: t, className: i ? 'c' : '' }))))));
+    const vysl = el('div', { role: 'status' });
+    const tl = el('button', { type: 'button', textContent: 'Predpoveď ovzdušia na 48 hodín', onclick: async () => {
+      tl.disabled = true;
+      vysl.textContent = 'Načítavam predpoveď…';
+      try {
+        const p = await ovzdusie.predpoved(lat, lon);
+        vysl.replaceChildren(tab(['µg/m³', 'teraz', 'najviac'], p.map((x) => [x.nazov, cislo(x.teraz, x.desatiny), cislo(x.max, x.desatiny)])), el('p', { className: 'pozn', textContent: 'Model CAMS cez Open-Meteo, krok asi 10 km.' }));
+      } catch (e) { console.error(e); vysl.textContent = `Predpoveď sa nepodarilo načítať (${e.message}).`; tl.disabled = false; }
+    } });
+    ciel.replaceChildren(el('h3', { textContent: 'Ovzdušie v mieste' }), tab(['µg/m³', 'rok 2025', 'limit od 2030'], h.map((x) => [`${x.nazov}${x.spresnene ? '' : ' *'}`, cislo(x.hodnota, x.desatiny), x.limit ? cislo(x.limit) : '–'])),
+      el('p', { className: 'pozn', textContent: 'Odhad z modelu a meraní, nie meranie na mieste. * len orientačný model.' }), tl, vysl);
+  } catch (e) { console.error(e); } // doplnkový údaj, bez neho aplikácia funguje ďalej
 }
 
 async function cenaMiesta(idOkresu) {
@@ -246,8 +347,10 @@ try {
   $('okres').append(...data.okresy.features.map((f) => f.properties).sort((a, b) => a.nazov.localeCompare(b.nazov, 'sk')).map((p) => el('option', { value: p.id, textContent: p.nazov })));
 
   $('vrstva').onchange = (e) => zobraz(e.target.value);
+  $('obdobie').onchange = (e) => { obdobie = e.target.value; zobraz(aktivna.id); };
   $('krytie').oninput = (e) => {
     const x = Number(e.target.value);
+    $('legenda-mapy').style.setProperty('--kryt', x);
     if (vrstva?.setOpacity) vrstva.setOpacity(x);
     else zobraz(aktivna.id);
   };
@@ -269,9 +372,12 @@ try {
   $('otvor-protokol').onclick = () => pruvodca.otvor();
   $('fv').oninput = vypocetFv;
   $('fv').onsubmit = (e) => e.preventDefault();
+  mapa.on('zoomend', () => { if (aktivna?.typ === 'cenova') zobraz(aktivna.id); });
   mapa.on('click', (e) => vyberMiesto(e.latlng.lat, e.latlng.lng));
 
   const q = new URLSearchParams(location.hash.slice(1));
+  ovzdusie = vytvorOvzdusie({ mapa, el, cislo, data });
+  obdobie = q.get('obdobie');
   energia = vytvorEnergiu({ mapa, el, cislo, zmena: ulozAdresu });
   const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
   zobraz(q.get('vrstva') ?? (data.pv ? 'fv' : 'burky'));

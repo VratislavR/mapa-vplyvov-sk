@@ -56,7 +56,7 @@ test('databáza v data/ je úplná', async () => {
   const i = pvg.faktory.sklony.indexOf(37);
   assert.ok(faktor(pvg.faktory, pvg.faktory.sklony[i], 0).every((x) => Math.abs(x - 1) < 1e-3));
   assert.ok(st.stanice.length > 90 && Math.max(...st.stanice.map((s) => s.tMax)) === 42.2 && st.stanice.every((s) => s.sneh === null || s.sneh < 400));
-  assert.equal(ov.stanice.find((s) => s.nazov.startsWith('Veľká Ida')).pm10, 30.7);
+  assert.equal(ov.stanice.find((s) => s.nazov.startsWith('Veľká Ida')).rocne.pm10[2025], 30.7);
 });
 test('CSV z Excelu', () => {
   assert.deepEqual(citajCsv('\uFEFFid;okres;burkoveDni\r\n101;Bratislava I;27,5\r\n102;X;\r\n'),
@@ -74,5 +74,5 @@ test('súbory v data/', async () => {
 });
 test('vrstvy sú úplné', () => {
   assert.equal(new Set(VRSTVY.map((v) => v.id)).size, VRSTVY.length);
-  for (const v of VRSTVY) assert.ok(['arcgis', 'wms'].includes(v.typ) ? v.url : FARBY[v.farby], v.id);
+  for (const v of VRSTVY) if (!['ovzdusie', 'odkaz'].includes(v.typ)) assert.ok(['arcgis', 'wms'].includes(v.typ) ? v.url : FARBY[v.farby], v.id);
 });

@@ -8,13 +8,18 @@ Interaktívna mapa pre elektrotechnikov, projektantov a revíznych technikov. Po
 
 - **Mapa:** teplotné extrémy, vietor, sneh, búrkové dni, slnečné žiarenie, kvalita ovzdušia, sucho, radón, geológia, podzemná voda a povodne
 - **Elektrizačná sústava:** vedenia, rozvodne, elektrárne, dátové centrá, cezhraničné toky a výroba, zapínajú sa nad ľubovoľnou vrstvou
+- **Kvalita ovzdušia:** súvislé mapy PM10, PM2,5, O₃, NO₂, NOₓ, SO₂ a CO, stanice podľa rokov a mesiacov, graf vývoja a predpoveď na 48 hodín
+- **Legenda:** priamo v mape pri každej vrstve, dá sa zbaliť
+- **Cenová mapa €/m²:** z ponúk projektu mapa-nehnutelnosti, zatiaľ len s ukážkovými údajmi
 - **Ceny bývania:** priemerná ponuková cena a medziročná zmena podľa krajov (NBS)
 - **Poloha:** zameranie cez GPS alebo výber miesta v mape
 - **Protokol:** sprievodca vplyvmi AA až CB, východiskové sady a export do PDF
 - **Lehota revízie:** najkratšia lehota podľa určených tried
 - **Solárna elektráreň:** odhad ročnej a mesačnej výroby podľa výkonu, sklonu a orientácie
 
-![Elektrizačná sústava nad cenami bývania](docs/nahlad-siet.png)
+![Elektrizačná sústava nad mapou najnižších teplôt](docs/nahlad-siet.png)
+
+![Kvalita ovzdušia, PM10 v roku 2025](docs/nahlad-ovzdusie.png)
 
 ![Sprievodca protokolom na mobile](docs/nahlad-mobil.png)
 
@@ -44,7 +49,8 @@ GitHub Pages nevie spustiť databázový server, údaje sú preto súbory v prie
 | `solargis-okresy.json` | slnečné žiarenie a priemerná teplota okresov | Solargis, CC BY-SA 4.0 | `solargis.py` |
 | `era5-okresy.json` | extrémy teploty, nárazy vetra, maximum žiarenia, 1992 – 2021 | ERA5, CC BY 4.0 | `era5.py` |
 | `stanice.json` | 101 klimatických staníc, júl 2025 – september 2026 | SHMÚ opendata, CC BY 4.0 | `stanice.py` |
-| `ovzdusie.json` | ročné priemery PM10, PM2,5, NO₂, SO₂ na 51 staniciach, 2025 | EEA, CC BY 4.0 | `stanice.py` |
+| `ovzdusie.json`, `ovzdusie-mesiace.json` | ročné hodnoty 2017 – 2025 a mesačné 2017 – 2026 na 52 staniciach, 8 látok | EEA (merania SHMÚ), CC BY 4.0 | `ovzdusie.py` |
+| `ovzdusie-mapy/` | súvislé mapy roka 2025, 7 látok | vlastný odhad: CAMS, EEA, ESA WorldCover, Copernicus DEM | `ovzdusie_mapy.py` |
 | `shmu-okresy.json` | búrkové dni, priemerný vietor | prepočet máp SHMÚ, **súhlas treba vybaviť** | `shmu_mapy.py` |
 | `okresy.geojson` | hranice 79 okresov | ZBGIS | |
 | `rucne.csv` | vaše opravy a základná rýchlosť vetra | vypĺňate v Exceli | |
@@ -59,7 +65,7 @@ Radón, geológia, podzemná voda, povodne a sucho sa načítavajú naživo zo s
 2. **Vytvoriť protokol (PDF)** spustí sprievodcu: východisková sada, potom jeden krok na každý vplyv AA až CB. Možno označiť aj viac tried naraz.
 3. **Súhrn** ukáže neurčené vplyvy a najkratšiu lehotu revízie. Neúplný protokol sa v PDF označí ako návrh.
 
-PDF vzniká priamo v prehliadači a údaje protokolu sa nikam neodosielajú. Rozpracovaný protokol ostáva uložený v prehliadači. Mapové servery však dostávajú požiadavky na zobrazený výrez a súradnice sú aj v adrese stránky, takže ich prezradí skopírovaný odkaz.
+PDF vzniká priamo v prehliadači a údaje protokolu sa nikam neodosielajú. Tlačidlo **Predpoveď ovzdušia** odošle polohu zaokrúhlenú na 0,1° službe Open-Meteo, ktorá je bezplatná len na nekomerčné použitie. Rozpracovaný protokol ostáva uložený v prehliadači. Mapové servery však dostávajú požiadavky na zobrazený výrez a súradnice sú aj v adrese stránky, takže ich prezradí skopírovaný odkaz.
 
 ## Úprava
 

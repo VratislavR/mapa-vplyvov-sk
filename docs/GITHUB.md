@@ -2,17 +2,21 @@
 
 Mapa sa zverejňuje priamo z vetvy `main` na https://vratislavr.github.io/mapa-vplyvov-sk/.
 
-## 1. Nahratie novej verzie cez prehliadač
+## 1. Nahratie novej verzie z počítača
 
-1. Rozbaľte ZIP a otvorte priečinok `mapa-vplyvov-sk`.
-2. Na GitHube otvorte repozitár a zvoľte **Add file → Upload files**.
-3. Presuňte do okna **obsah** priečinka, teda `index.html`, `README.md`, `package.json` a priečinky `css`, `data`, `docs`, `js`, `scripts`, `tests`, `vendor`. Nie samotný priečinok.
-4. Do opisu napíšte „Databáza klímy, ovzdušia a solárnej výroby“ a kliknite na **Commit changes**.
-5. O minútu až dve obnovte mapu pomocou **Ctrl + F5**.
+1. Rozbaľte obsah ZIP-u do svojho priečinka s repozitárom a potvrďte prepísanie súborov.
+2. V tom priečinku spustite:
 
-Ak ste na GitHube menili `data/rucne.csv`, tento súbor nenahrávajte, inak sa vaše zmeny prepíšu.
+```bat
+git pull
+git add -A
+git commit -m "Nova verzia mapy"
+git push
+```
 
-Súbory `scripts/pvgis.mjs`, `scripts/pv-grid.mjs` a `scripts/klima.mjs` už netreba, na GitHube ich môžete vymazať.
+3. O minútu až dve obnovte mapu pomocou **Ctrl + F5**.
+
+Prihlásenie sa robí raz príkazom `gh auth login`.
 
 ## 2. Texty na skopírovanie
 

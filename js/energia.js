@@ -77,12 +77,16 @@ export function vytvorEnergiu({ mapa, el, cislo, zmena }) {
     },
   };
 
+  const legenda = document.getElementById('siet-legenda');
   const vzorka = (farba, text, gula) => { const i = el('i', { className: gula ? 'gula' : '' }); i.style.background = farba; return el('span', {}, i, text); };
   async function kresliPanel() {
-    const casti = [];
-    if (aktivne.has('vedenia') || aktivne.has('rozvodne')) casti.push(el('div', { className: 'vzorky' }, ...NAPATIA.map(([, f, t]) => vzorka(f, t))));
+    const casti = [], leg = [];
+    if (aktivne.has('vedenia') || aktivne.has('rozvodne')) leg.push(el('strong', { textContent: 'Napätie vedení a rozvodní' }), el('div', { className: 'pasy' }, ...NAPATIA.map(([, f, t]) => vzorka(f, t))));
     if (aktivne.has('vedenia')) casti.push(el('p', { className: 'pozn', textContent: 'Vedenia pod 110 kV sa zobrazia po priblížení.' }));
-    if (aktivne.has('elektrarne')) casti.push(el('div', { className: 'vzorky' }, ...Object.values(ZDROJE).map(([f, t]) => vzorka(f, t, true))));
+    if (aktivne.has('elektrarne')) leg.push(el('strong', { textContent: 'Zdroj elektrárne' }), el('small', { textContent: 'väčší kruh, väčší výkon' }), el('div', { className: 'pasy dva' }, ...Object.values(ZDROJE).map(([f, t]) => vzorka(f, t, true))));
+    if (aktivne.has('datacentra')) leg.push(el('div', { className: 'pasy' }, vzorka('#38bdf8', 'dátové centrum', true)));
+    if (aktivne.has('toky')) leg.push(el('strong', { textContent: 'Cezhraničné toky' }), el('div', { className: 'pasy' }, vzorka('#a94e18', 'vývoz', true), vzorka('#1c5cab', 'dovoz', true), vzorka('#5c5b57', 'staršie ako 3 hodiny', true)));
+    legenda.replaceChildren(...leg);
     if (aktivne.has('toky')) {
       const [f, m] = await Promise.all(['flows', 'mix'].map((x) => nacitajZdroj(`${ENERGIA}/${x}.json`)));
       const cas = (t) => new Date(t * 1000).toLocaleString('sk-SK', { dateStyle: 'medium', timeStyle: 'short' });

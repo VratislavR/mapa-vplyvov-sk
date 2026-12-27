@@ -1,10 +1,15 @@
 // Jediné miesto, kde sa pridávajú vrstvy.
 // typ: 'okres'  – farebné okresy, hodnota sa číta z data/*-okresy.json data/shmu-okresy.json alebo data/rucne.csv
 //      'kraj'   – farebné kraje, ceny bývania z projektu mapa-nehnutelnosti (js/projekty.js)
+//      'cenova' – mriežka cien z ponúk projektu mapa-nehnutelnosti
 //      'fv'     – mriežka výroby z data/pv-grid.json
-//      'body'   – stanice ako farebné body, data/stanice.json a data/ovzdusie.json
+//      'body'   – stanice ako farebné body, data/stanice.json
+//      'ovzdusie' – súvislá mapa a stanice, js/ovzdusie.js
+//      'odkaz'  – zdroj bez otvorených údajov, zobrazia sa len odkazy
 //      'wms'    – živá mapová služba WMS
 //      'arcgis' – živá mapová služba (server ArcGIS, operácia export)
+import { LATKY } from './ovzdusie.js';
+
 const GEO = 'https://ags.geology.sk/arcgis/rest/services/WebServices';
 
 const SHMU = [['Klimatické pomery SR (SHMÚ)', 'https://www.shmu.sk/sk/?page=1064'], ['Klíma Slovenska (SHMÚ)', 'https://www.shmu.sk/sk/?page=1788']];
@@ -23,8 +28,8 @@ const REALITY = [
 const SOLARGIS = [['Solargis, Global Solar Atlas', 'https://solargis.com/sk/resources/free-maps-and-gis-data?locality=slovakia']];
 const ERA5 = [['ERA5, Copernicus', 'https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels']];
 const SHMU_OPEN = [['Otvorené údaje SHMÚ', 'https://opendata.shmu.sk/meteorology/climate/']];
-const OVZDUSIE = [['Aktuálna mapa SHMÚ', 'https://www.shmu.sk/sk/?page=1&id=oko_mapy'], ['Mesačné správy SHMÚ', 'https://www.shmu.sk/sk/?page=1&id=oko_mes_s'], ['Údaje EEA', 'https://eeadmz1-downloads-webapp.azurewebsites.net/']];
-const MODEL = 'Hodinové hodnoty reanalýzy ERA5 v jednom bode okresu, 1992 – 2021. Skutočné extrémy bývajú väčšie, slovenský rekord je 42,2 °C.';
+const OVZDUSIE = [['Aktuálna mapa SHMÚ', 'https://www.shmu.sk/sk/?page=1&id=oko_mapy'], ['Predpoveď SHMÚ (CMAQ)', 'https://www.shmu.sk/sk/?page=1&id=oko_predpovede_cmaq'], ['Mesačné správy', 'https://www.shmu.sk/sk/?page=1&id=oko_mes_s'], ['Ročné správy', 'https://www.shmu.sk/sk/?page=1&id=oko_roc_s'], ['Mapy EEA', 'https://www.eea.europa.eu/en/analysis/maps-and-charts/index'], ['Údaje EEA', 'https://eeadmz1-downloads-webapp.azurewebsites.net/']];
+const MODEL = 'Hodinové hodnoty reanalýzy ERA5 v jednom bode okresu, 1992 – 2021. Skutočné extrémy bývajú väčšie, slovenské rekordy sú 42,2 °C a −41,0 °C.';
 const STANICE = 'Merania SHMÚ od júla 2025 do septembra 2026, nejde o dlhodobé rekordy.';
 
 export const VRSTVY = [
@@ -63,9 +68,9 @@ export const VRSTVY = [
     popis: 'Kombinovaný ukazovateľ sucha CDI, rozlíšenie asi 5 km, obnovuje sa každých 10 dní. Bez farby: sucho sa neprejavuje.',
     odkazy: [['Európske observatórium sucha', 'https://drought.emergency.copernicus.eu/tumbo/edo/map/'], ['Monitoring sucha (SHMÚ)', 'https://www.shmu.sk/sk/?page=1&id=monitoring_sucha']] },
 
-  ...[['pm10', 'PM10', 'Ročný limit je 40 µg/m³.'], ['pm25', 'PM2,5', 'Ročný limit je 20 µg/m³.'], ['no2', 'Oxid dusičitý NO₂', 'Ročný limit je 40 µg/m³.'], ['so2', 'Oxid siričitý SO₂', 'Triedu korózie AF z neho nemožno priamo určiť.']].map(([pole, nazov, limit]) => ({
-    id: pole, skupina: 'Kvalita ovzdušia', nazov, typ: 'body', subor: 'ovzdusie', pole, jednotka: 'µg/m³', desatiny: 1, farby: 'oranzova',
-    popis: `Ročný priemer 2025 na staniciach, vypočítaný z overených hodinových údajov. ${limit}`, odkazy: OVZDUSIE })),
+  ...Object.entries(LATKY).map(([id, l]) => ({ id, skupina: 'Kvalita ovzdušia', nazov: l.nazov, typ: 'ovzdusie', jednotka: 'µg/m³', desatiny: l.desatiny ?? (id === 'co' ? 0 : 1), odkazy: OVZDUSIE,
+    popis: `Štítky sú namerané hodnoty, kliknutím na štítok otvoríte graf vývoja.${id === 'benzen' ? '' : ' Súvislá mapa je k dispozícii pre rok 2025.'}` })),
+  { id: 'hg', skupina: 'Kvalita ovzdušia', nazov: 'Ortuť Hg', typ: 'odkaz', popis: 'Ortuť v ovzduší meria SHMÚ, v otvorených európskych údajoch však nie je. Hodnoty si pozrite priamo na mape SHMÚ.', odkazy: OVZDUSIE },
 
   { id: 'radon', skupina: 'Podložie', nazov: 'Radónové riziko', typ: 'arcgis', url: `${GEO}/RADON/MapServer`,
     popis: 'Mapa radónového rizika 1 : 500 000, ŠGÚDŠ. Pre pozemok rozhoduje meranie.' },
@@ -77,6 +82,9 @@ export const VRSTVY = [
 
   { id: 'ceny', skupina: 'Nehnuteľnosti', nazov: 'Ceny bývania', typ: 'kraj', pole: 'cena', jednotka: '€/m²', farby: 'modra',
     popis: 'Priemerná ponuková cena bývania v kraji, Národná banka Slovenska.', odkazy: REALITY },
+  { id: 'cenova-mapa', skupina: 'Nehnuteľnosti', nazov: 'Cenová mapa €/m² (ponuky na predaj)', typ: 'cenova', jednotka: '€/m²', farby: 'oranzova',
+    popis: 'Priemerná cena bytov a domov na predaj v mriežke, ktorá sa zjemňuje s priblížením. Bez pozemkov.',
+    odkazy: [['Mapa nehnuteľností', 'https://vratislavr.github.io/mapa-nehnutelnosti/#mode=stats&deal=predaj'], ...REALITY] },
   { id: 'ceny-zmena', skupina: 'Nehnuteľnosti', nazov: 'Medziročná zmena cien bývania', typ: 'kraj', pole: 'zmenaCeny', jednotka: '%', desatiny: 1, farby: 'oranzova',
     popis: 'Zmena priemernej ponukovej ceny oproti rovnakému štvrťroku minulého roka. Výpočet z údajov NBS.', odkazy: REALITY },
 ];
