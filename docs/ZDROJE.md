@@ -13,6 +13,10 @@
 | Radón | ŠGÚDŠ, služba `WebServices/RADON` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
 | Geológia 1 : 200 000 a 1 : 50 000 | ŠGÚDŠ, `WebServices/GM200`, `GM50` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
 | Podzemná voda | ŠGÚDŠ, `WebServices/UHPV` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
+| Zloženie podzemnej vody | [Geochemický atlas SR, časť I (1996)](https://app.geology.sk/atlaspv/), ŠGÚDŠ, služba `Atlasy/Atlas_PV` | súbor | hotové |
+| Kriminalita | [Mapy trestných činov 2025](https://www.minv.sk/?mapy-trestnych-cinov-v-slovenskej-republike-za-rok-2025) a [ročná štatistika](https://www.minv.sk/?statistika-kriminality-v-slovenskej-republike-xml), MV SR | súbor | hotové, **podmienky použitia som nenašiel, overiť** |
+| Poruchy siete | ÚRSO, Správa o plnení štandardov kvality [2024](https://www.urso.gov.sk/data/att/cd0/4595.b2942e.pdf) (rok 2020) a [2025](https://www.urso.gov.sk/data/att/ca1/5554.1a8bd7.pdf) (roky 2021 – 2025) | súbor | hotové, len za distribučky |
+| Najporuchovejšie miesta | [tnlive.sk, 11. 10. 2026](https://tnlive.sk/domace/clanok/1055844-kde-na-slovensku-najcastejsie-vypadava-elektrina-distribucky-nam-odhalili-zaujimave-data), vyjadrenia distribučiek | súbor | hotové |
 | Povodne | SVP, `inspire/INSPIRE_MPO` | naživo | z prípravného prostredia nedostupné, overiť v prehliadači |
 | Búrkové dni 1965 – 2010, vietor 1961 – 2010 | [SHMÚ, Klimatické pomery SR](https://www.shmu.sk/sk/?page=1064) | okresné priemery z obrázkových máp | **stránka vyžaduje súhlas SHMÚ** |
 | Izokeraunická mapa | [SEZ-KES](https://www.sez-kes.sk/aktuality/izokeraunicka-mapa-sr) | len odkaz, presnejšie hodnoty možno zapísať do stĺpca `burkoveDni` | nepoužité |
@@ -30,6 +34,7 @@
 - **Solargis:** stránka pre Slovensko uvádza CC BY-SA 4.0, metadáta súborov CC BY 4.0 s dodatkom o riešení sporov. Držíme sa prísnejšej: `pv-grid.json` a `solargis-okresy.json` šírte pod CC BY-SA 4.0. Uvádza sa „Solar resource map © 2021 Solargis“ a „© 2020 The World Bank, Source: Global Solar Atlas 2.0, Solar resource data: Solargis“.
 - **ERA5:** obsahuje upravené informácie Copernicus Climate Change Service. Európska komisia ani ECMWF nezodpovedajú za ich použitie.
 - **opendata.shmu.sk:** CC BY 4.0, zdroj SHMÚ, údaje sú spracované.
+- **Geochemický atlas SR:** Rapant, S., Vrana, K., Bodiš, D., 1996. Služba uvádza: „Služba je verejnosti prístupná bezplatne. Využitie údajov sprístupnených službou predpokladá začlenenie ochranných znakov (copyright ŠGÚDŠ).“ Otvorenú licenciu neuvádza.
 - **EEA:** CC BY 4.0, vlastný výpočet ročných priemerov z overených hodinových údajov, najmenej 75 % platných hodín.
 - **Copernicus DEM:** © DLR e.V. 2010 – 2014 a © Airbus Defence and Space GmbH 2014 – 2018, poskytnuté v rámci programu COPERNICUS.
 - **www.shmu.sk:** obsah sa bez súhlasu SHMÚ nesmie použiť inak než pre vlastnú potrebu. Netýka sa to opendata.shmu.sk.
@@ -55,6 +60,12 @@
 - **Benzén** má len stanice, posledný úplný rok je 2024. **Ortuť** v otvorených údajoch nie je.
 - Mapy EEA s krokom 1 km sa pri príprave nedali stiahnuť, portál mal výpadok.
 - CAMS: obsahuje upravené informácie Copernicus Atmosphere Monitoring Service 2025. ESA WorldCover 2021: © ESA WorldCover project, CC BY 4.0.
+
+## Podzemná voda, kriminalita a poruchy
+
+- **Voda:** priemer tvrdosti 3,13 mmol/l sedí s textom atlasu a tvrdosť s obsahom vápnika a horčíka pri každej vzorke. Hodnoty pod medzou stanovenia sú zapísané ako polovica medze. Stĺpec tvrdosti v °N zo služby sa nepoužíva, pri 1 771 vzorkách nesedí. Stupeň znečistenia má len mapu, význam jeho stĺpca vo vzorkách nie je opísaný. Triedy tvrdosti: [ÚVZ SR, 2019](https://fns.uniba.sk/fileadmin/prif/envi/kge/LifeWater/PDF/Valovicova_W2019.pdf).
+- **Kriminalita:** mapy MV SR uvádzajú po okresoch len rozpätia, trieda okresu sa číta z farby mapy. Kontrola: presný počet v kraji má ležať medzi súčtom hraníc jeho policajných okresov. Sedí 37 zo 40 kontrol, zvyšné tri (celková v Trnavskom, mravnostná v Trnavskom a Nitrianskom kraji) sú mimo najviac o 20 činov. Zloženie policajných okresov je podľa hrubých hraníc na mape.
+- **Poruchy:** SAIDI<sub>N</sub> a SAIFI<sub>N</sub>, teda bez plánovaných odstávok a udalostí podľa § 5 vyhlášky č. 236/2016 Z. z. Pri rozdelených krajoch rozhodol distribútor okresného mesta podľa odstavky.sk, skutočná hranica sa okresov presne nedrží. Poruchy po okresoch distribučky nezverejňujú.
 
 ## Podklady protokolu
 

@@ -5,6 +5,7 @@ import { vyroba, vyskaMiesta } from './solar.js';
 import { vytvorEnergiu } from './energia.js';
 import { ceny, kraje, krajOkresu, nacitajZdroj, ponuky, cenovaMriezka, suUkazkove, znackyArcGis } from './projekty.js';
 import { vytvorOvzdusie } from './ovzdusie.js';
+import { UKAZOVATELE, atlas, rozbor, trieda } from './voda.js';
 import { vytvorPruvodcu } from './pruvodca.js';
 
 const $ = (id) => document.getElementById(id);
@@ -170,6 +171,45 @@ async function zobraz(id) {
         .bindTooltip(el('span', { textContent: `${s.nazov}: ${cislo(s[v.pole], v.desatiny ?? 0)} ${v.jednotka}${v.datum ? `, ${s[v.datum].split('-').reverse().map(Number).join('. ')}` : ''}` })))]);
     }
     vrstva ??= obrysy();
+  } else if (v.typ === 'kategorie') {
+    ulozAdresu();
+    vrstva = obrysy().addTo(mapa);
+    try {
+      const k = (await nacitajZdroj(`data/${v.subor}.json`))[v.kluc];
+      if (toto !== poradie) return;
+      $('legenda').replaceChildren(nadpisLegendy(v), el('small', { textContent: v.jednotka }), el('div', { className: 'pasy' }, ...k.kategorie.map(([f, t]) => vzorka(f, t, 'plocha')).reverse()));
+      if (k.spolu) $('popis').textContent = `${v.popis} Slovensko spolu ${cislo(k.spolu[0])}, objasnených ${cislo(k.spolu[1] / k.spolu[0] * 100)} %.`;
+      tabulka(v, k.tabulka ?? Object.entries(k.kraje).map(([n, h]) => [`${n} kraj`, h]));
+      vrstva.remove();
+      const plochy = L.geoJSON(data.okresy, {
+        style: ({ properties: p }) => ({ color: '#52514e', weight: 0.8, fillColor: k.kategorie[k.okresy[p.id][0]][0], fillOpacity: kryt }),
+        onEachFeature: ({ properties: p }, l) => l.bindTooltip(`${p.nazov}: ${k.kategorie[k.okresy[p.id][0]][1]} (${v.uzemie ?? ''}${k.okresy[p.id][1]})`, { sticky: true }),
+      });
+      vrstva = L.featureGroup([plochy, ...(k.body ?? []).map(([lat, lon, n, t]) => L.circleMarker([lat, lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#1b1b1a', fillOpacity: 1 }).bindTooltip(`${n}: ${t}`))]);
+    } catch (e) {
+      console.error(e);
+      if (toto === poradie) $('stav').textContent = `Údaje sa nepodarilo načítať (${e.message}).`;
+      return;
+    }
+  } else if (v.typ === 'atlas') {
+    ulozAdresu();
+    vrstva = obrysy().addTo(mapa);
+    try {
+      const { hranice, legendy } = await atlas();
+      if (toto !== poradie) return;
+      $('legenda').replaceChildren(nadpisLegendy(v), el('small', { textContent: v.jednotka }), el('div', { className: 'pasy' }, ...legendy[v.subor].map(([t, png]) => el('span', {}, el('img', { src: `data:image/png;base64,${png}`, alt: '' }), t))));
+      vrstva.remove();
+      const obraz = L.imageOverlay(`data/voda/${v.subor}.webp`, hranice, { opacity: kryt, attribution: '© ŠGÚDŠ' });
+      obraz.on('error', () => { if (aktivna === v) $('stav').textContent = 'Obrázok mapy sa nepodarilo načítať.'; });
+      vrstva = L.featureGroup([obraz, obrysy()]);
+      vrstva.setOpacity = (x) => obraz.setOpacity(x);
+      vrstva.bringToFront = () => vrstva;
+      if (poloha) vodaMiesta(poloha);
+    } catch (e) {
+      console.error(e);
+      if (toto === poradie) $('stav').textContent = `Atlas sa nepodarilo načítať (${e.message}).`;
+      return;
+    }
   } else if (v.typ === 'odkaz') {
     $('stav').textContent = 'Pre túto látku nie sú otvorené údaje, použite odkazy nižšie.';
     vrstva = obrysy();
@@ -251,6 +291,7 @@ function vyberMiesto(lat, lon, presnost = null) {
     $('okres').value = '';
     $('miesto-cena').replaceChildren();
     $('miesto-ovzdusie').replaceChildren();
+    $('miesto-voda').replaceChildren();
     $('miesto').replaceChildren(el('p', { textContent: 'Bod je mimo územia Slovenska.' }));
     vypocetFv();
     return;
@@ -268,6 +309,7 @@ function vyberMiesto(lat, lon, presnost = null) {
       el('tr', {}, el('td', {}, el('strong', { textContent: t.trieda ?? '–' })), el('td', {}, t.vplyv, el('div', { className: 'pozn', textContent: t.dovod })))))),
     el('p', { className: 'pozn', textContent: 'Návrh pre vonkajší priestor z jedného bodu okresu. Triedy overte v platnej norme.' }));
   ovzdusieMiesta(poloha);
+  vodaMiesta(poloha);
   cenaMiesta(p.id);
   vypocetFv();
   ulozAdresu();
@@ -293,6 +335,25 @@ async function ovzdusieMiesta({ lat, lon }) {
     ciel.replaceChildren(el('h3', { textContent: 'Ovzdušie v mieste' }), tab(['µg/m³', 'rok 2025', 'limit od 2030'], h.map((x) => [`${x.nazov}${x.spresnene ? '' : ' *'}`, cislo(x.hodnota, x.desatiny), x.limit ? cislo(x.limit) : '–'])),
       el('p', { className: 'pozn', textContent: 'Odhad z modelu a meraní, nie meranie na mieste. * len orientačný model.' }), tl, vysl);
   } catch (e) { console.error(e); } // doplnkový údaj, bez neho aplikácia funguje ďalej
+}
+
+/** Rozbor sa stiahne sám len pri vrstve podzemnej vody, inak po stlačení tlačidla (asi 1,2 MB). */
+async function vodaMiesta({ lat, lon }, hned = aktivna.typ === 'atlas') {
+  const ciel = $('miesto-voda');
+  if (!hned) return ciel.replaceChildren(el('button', { type: 'button', textContent: 'Rozbor podzemnej vody', onclick: () => vodaMiesta({ lat, lon }, true) }));
+  ciel.replaceChildren(el('p', { textContent: 'Načítavam rozbor vody…' }));
+  try {
+    const r = await rozbor(lat, lon);
+    if (poloha?.lat !== lat || poloha?.lon !== lon) return;
+    const tab = (riadky) => el('table', {}, el('tbody', {}, ...riadky.map((b) => el('tr', {}, ...b.map((t, i) => el('td', { textContent: t, className: i ? 'c' : '' }))))));
+    const h = (id) => [UKAZOVATELE[id][0], `${r[id].toLocaleString('sk-SK')} ${UKAZOVATELE[id][1]}`];
+    const hlavne = ['mineralizacia', 'ph', 'co2', 'so4', 'cl'];
+    if (aktivna.typ === 'atlas' && r[aktivna.subor] !== undefined && ![...hlavne, 'tvrdost'].includes(aktivna.subor)) hlavne.push(aktivna.subor);
+    ciel.replaceChildren(el('h3', { textContent: 'Podzemná voda v okolí' }),
+      tab([['Tvrdosť', `${cislo(r.tvrdost, 2)} mmol/l = ${cislo(r.tvrdost * 5.6, 1)} °dH`], ['Hodnotenie', trieda(r.tvrdost)], ['Vodivosť', `${cislo(r.vodivost)} µS/cm`], ...hlavne.map(h)]),
+      el('details', {}, el('summary', { textContent: 'Celý rozbor' }), tab(Object.keys(UKAZOVATELE).filter((id) => r[id] !== undefined).map(h))),
+      el('p', { className: 'pozn', textContent: `Najbližšia vzorka: ${r.miesto} (${r.zdroj}), ${cislo(r.km, 1)} km od miesta. Prevažne z rokov 1991 – 1994, © ŠGÚDŠ. Na pozemku ju treba overiť rozborom.` }));
+  } catch (e) { console.error(e); ciel.replaceChildren(el('p', { textContent: `Rozbor vody sa nepodarilo načítať (${e.message}).` })); }
 }
 
 async function cenaMiesta(idOkresu) {

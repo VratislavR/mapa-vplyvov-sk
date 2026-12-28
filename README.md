@@ -9,6 +9,9 @@ Interaktívna mapa pre elektrotechnikov, projektantov a revíznych technikov. Po
 - **Mapa:** teplotné extrémy, vietor, sneh, búrkové dni, slnečné žiarenie, kvalita ovzdušia, sucho, radón, geológia, podzemná voda a povodne
 - **Elektrizačná sústava:** vedenia, rozvodne, elektrárne, dátové centrá, cezhraničné toky a výroba, zapínajú sa nad ľubovoľnou vrstvou
 - **Kvalita ovzdušia:** súvislé mapy PM10, PM2,5, O₃, NO₂, NOₓ, SO₂ a CO, stanice podľa rokov a mesiacov, graf vývoja a predpoveď na 48 hodín
+- **Zloženie podzemnej vody:** 34 máp (tvrdosť, mineralizácia, pH, agresívny CO₂, sírany, chloridy, kovy a ďalšie) a rozbor najbližšej zo 16 359 vzoriek vrátane vodivosti
+- **Poruchy siete:** neplánované výpadky podľa distribučiek a miesta, ktoré označili za najporuchovejšie
+- **Kriminalita:** počet trestných činov v policajných okresoch za rok 2025, celkom a podľa štyroch druhov
 - **Legenda:** priamo v mape pri každej vrstve, dá sa zbaliť
 - **Cenová mapa €/m²:** z ponúk projektu mapa-nehnutelnosti, zatiaľ len s ukážkovými údajmi
 - **Ceny bývania:** priemerná ponuková cena a medziročná zmena podľa krajov (NBS)
@@ -52,6 +55,9 @@ GitHub Pages nevie spustiť databázový server, údaje sú preto súbory v prie
 | `ovzdusie.json`, `ovzdusie-mesiace.json` | ročné hodnoty 2017 – 2025 a mesačné 2017 – 2026 na 52 staniciach, 8 látok | EEA (merania SHMÚ), CC BY 4.0 | `ovzdusie.py` |
 | `ovzdusie-mapy/` | súvislé mapy roka 2025, 7 látok | vlastný odhad: CAMS, EEA, ESA WorldCover, Copernicus DEM | `ovzdusie_mapy.py` |
 | `shmu-okresy.json` | búrkové dni, priemerný vietor | prepočet máp SHMÚ, **súhlas treba vybaviť** | `shmu_mapy.py` |
+| `voda/` | 34 máp, legendy a rozbory 16 359 vzoriek podzemnej vody | Geochemický atlas SR, © ŠGÚDŠ, označenie je povinné | `voda.py` |
+| `kriminalita.json` | rozpätia počtu trestných činov v okresoch, presné počty v krajoch, 2025 | Ministerstvo vnútra SR, **podmienky použitia overiť** | `kriminalita.py` |
+| `poruchy.json` | SAIDI a SAIFI distribučiek 2020 – 2025, najporuchovejšie miesta | ÚRSO, vyjadrenia distribučiek pre tnlive.sk | prepísané ručne |
 | `okresy.geojson` | hranice 79 okresov | ZBGIS | |
 | `rucne.csv` | vaše opravy a základná rýchlosť vetra | vypĺňate v Exceli | |
 

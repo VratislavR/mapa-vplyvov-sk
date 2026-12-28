@@ -74,5 +74,5 @@ test('súbory v data/', async () => {
 });
 test('vrstvy sú úplné', () => {
   assert.equal(new Set(VRSTVY.map((v) => v.id)).size, VRSTVY.length);
-  for (const v of VRSTVY) if (!['ovzdusie', 'odkaz'].includes(v.typ)) assert.ok(['arcgis', 'wms'].includes(v.typ) ? v.url : FARBY[v.farby], v.id);
+  for (const v of VRSTVY) if (!['ovzdusie', 'odkaz', 'kategorie', 'atlas'].includes(v.typ)) assert.ok(['arcgis', 'wms'].includes(v.typ) ? v.url : FARBY[v.farby], v.id);
 });
